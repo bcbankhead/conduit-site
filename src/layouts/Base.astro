@@ -1,16 +1,28 @@
 ---
-// ARC-0973.1 — the one layout every page renders through. Colours come only
-// from styles/theme.css, generated from the app's theme files.
+// MUST: colours come only from styles/theme.css; fonts are self-hosted, so no page requests a third-party font host.
+import '@fontsource/doto/latin-700.css'
+import '@fontsource/archivo/latin-300.css'
+import '@fontsource/archivo/latin-400.css'
+import '@fontsource/archivo/latin-600.css'
+import '@fontsource/ibm-plex-mono/latin-400.css'
 import '../styles/theme.css'
 import '../styles/global.css'
 
 interface Props {
   title: string
   description?: string
+  /** The home page: full-bleed themed sections, with header and footer taking the first and last section's theme. */
+  home?: boolean
 }
 
-const { title, description = 'Conduit — a desktop workspace for running Claude Code sessions against tickets.' } = Astro.props
+const { title, description = 'Conduit — a desktop workspace for running Claude Code sessions against tickets.', home = false } = Astro.props
 const pageTitle = title === 'Conduit' ? title : `${title} — Conduit`
+const here = Astro.url.pathname.replace(/\/$/, '')
+const nav = [
+  { href: '/docs', label: 'Docs' },
+  { href: '/download', label: 'Download' },
+  { href: '/changelog', label: 'Changelog' },
+]
 ---
 <!doctype html>
 <html lang="en">
@@ -23,22 +35,31 @@ const pageTitle = title === 'Conduit' ? title : `${title} — Conduit`
     <title>{pageTitle}</title>
   </head>
   <body>
-    <header class="site-header">
-      <a class="wordmark" href="/">Conduit</a>
-      <nav>
-        <a href="/changelog">Changelog</a>
+    <header class:list={['site-header', { 's-graphite': home }]}>
+      <div class="wrap">
+        <a class="wordmark" href="/">Conduit</a>
+        <nav aria-label="Site">
+          {nav.map((n) => (
+            <a href={n.href} aria-current={here === n.href || here.startsWith(`${n.href}/`) ? 'page' : undefined}>{n.label}</a>
+          ))}
+        </nav>
+      </div>
+    </header>
+    {home ? (
+      <main>
+        <slot />
+      </main>
+    ) : (
+      <main class="page wrap">
+        <slot />
+      </main>
+    )}
+    <footer class:list={['site-footer', { 's-rayleigh': home }]}>
+      <div class="wrap">
+        <span>© {new Date().getFullYear()} Conduit</span>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
-      </nav>
-    </header>
-    <main>
-      <slot />
-    </main>
-    <footer class="site-footer">
-      <span>© {new Date().getFullYear()} Conduit</span>
-      <a href="/changelog">Changelog</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/terms">Terms</a>
+      </div>
     </footer>
   </body>
 </html>

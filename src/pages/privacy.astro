@@ -2,27 +2,29 @@
 import Base from '../layouts/Base.astro'
 ---
 <Base title="Privacy" description="What Conduit keeps on your machine, and what it sends to third parties.">
-  <h1>Privacy</h1>
-  <p class="lede">Conduit is a desktop application. It runs on your computer, and what it stores stays there unless you connect it to a service.</p>
+  <div class="measure">
+    <h1>Privacy</h1>
+    <p class="lede">Conduit is a desktop application. It runs on your computer, and what it stores stays there unless you connect it to a service.</p>
 
-  <h2>What stays on your machine</h2>
-  <ul>
-    <li><strong>The Conduit database</strong> (<code>conduit.db</code>) — your projects, tickets, settings and session history, stored in the application's data folder.</li>
-    <li><strong>The ticket store</strong> — the Markdown files Conduit writes for each ticket, in that same data folder.</li>
-    <li><strong>Credentials you give it</strong> for an integration, encrypted on disk with a key held by your operating system.</li>
-  </ul>
-  <p>Conduit does not run analytics or send telemetry about how you use it.</p>
+    <h2>What stays on your machine</h2>
+    <ul>
+      <li><strong>The Conduit database</strong> (<code>conduit.db</code>) — your projects, tickets, settings and session history, stored in the application's data folder.</li>
+      <li><strong>The ticket store</strong> — the Markdown files Conduit writes for each ticket, in that same data folder.</li>
+      <li><strong>Credentials you give it</strong> for an integration, encrypted on disk with a key held by your operating system.</li>
+    </ul>
+    <p>Conduit does not run analytics or send telemetry about how you use it.</p>
 
-  <h2>What reaches third parties</h2>
-  <ul>
-    <li><strong>Claude (Anthropic).</strong> Conduit launches Claude Code sessions. What you and those sessions send to Claude — prompts, the files a session reads, tool output — is handled under Anthropic's own terms and privacy policy.</li>
-    <li><strong>Integrations you link.</strong> When you connect an issue tracker, source host or other service, Conduit sends that service the data needed to synchronise with it, such as ticket titles, descriptions and status. Each service handles that data under its own policy.</li>
-    <li><strong>A remote ticket store, if you configure one.</strong> Ticket files are then pushed to the repository you name.</li>
-  </ul>
+    <h2>What reaches third parties</h2>
+    <ul>
+      <li><strong>Claude (Anthropic).</strong> Conduit launches Claude Code sessions. What you and those sessions send to Claude — prompts, the files a session reads, tool output — is handled under Anthropic's own terms and privacy policy.</li>
+      <li><strong>Integrations you link.</strong> When you connect an issue tracker, source host or other service, Conduit sends that service the data needed to synchronise with it, such as ticket titles, descriptions and status. Each service handles that data under its own policy.</li>
+      <li><strong>A remote ticket store, if you configure one.</strong> Ticket files are then pushed to the repository you name.</li>
+    </ul>
 
-  <h2>This website</h2>
-  <p>This site sets no cookies and runs no tracking scripts. Its hosting provider keeps standard request logs.</p>
+    <h2>This website</h2>
+    <p>This site sets no cookies and runs no tracking scripts. Its hosting provider keeps standard request logs.</p>
 
-  <h2>Contact</h2>
-  <p>Questions about this policy: <a href="mailto:privacy@buildwithconduit.dev">privacy@buildwithconduit.dev</a>.</p>
+    <h2>Contact</h2>
+    <p>Questions about this policy: <a href="mailto:privacy@buildwithconduit.dev">privacy@buildwithconduit.dev</a>.</p>
+  </div>
 </Base>

@@ -13,22 +13,18 @@ const commands = loadCommandReference(COMMANDS_DIR, process.env)
   <h1>Commands</h1>
   <p class="lede">Type any of these in a Conduit session, with a leading slash. Most are also started for you by Conduit's own buttons.</p>
 
-  <dl class="command-list">
+  <dl class="rows">
     {commands.map((c) => (
-      <>
-        <dt id={c.name}><code>/{c.name}</code></dt>
-        <dd>{summarySegments(c.summary).map((s) => (s.code ? <code>{s.text}</code> : s.text))}</dd>
-      </>
+      <div class="row">
+        <dt class="lab" id={c.name}><code>/{c.name}</code></dt>
+        <dd class="ln">{summarySegments(c.summary).map((s) => (s.code ? <code>{s.text}</code> : s.text))}</dd>
+      </div>
     ))}
   </dl>
 </Base>
 
 <style>
-  .command-list dt {
-    margin-top: 1.25rem;
-    font-weight: 600;
-  }
-  .command-list dd {
-    margin: 0.25rem 0 0;
+  .rows .ln {
+    font-size: 1rem;
   }
 </style>

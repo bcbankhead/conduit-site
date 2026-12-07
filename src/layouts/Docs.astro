@@ -1,5 +1,5 @@
 ---
-// The layout every concept page renders through: Base.astro plus a sidebar of
+// The layout every concept page renders through: Base.astro plus a nav column of
 // every docs page. A Markdown page names it in its `layout:` frontmatter, and
 // Astro passes that frontmatter in as `frontmatter`.
 import Base from './Base.astro'
@@ -21,13 +21,9 @@ const pages = docPages()
   <div class="docs">
     <nav class="docs-nav" aria-label="Documentation">
       <a class="docs-home" href="/docs">Documentation</a>
-      <ul>
-        {pages.map((p) => (
-          <li>
-            <a href={p.href} aria-current={here === p.href ? 'page' : undefined}>{p.title}</a>
-          </li>
-        ))}
-      </ul>
+      {pages.map((p) => (
+        <a href={p.href} aria-current={here === p.href ? 'page' : undefined}>{p.title}</a>
+      ))}
     </nav>
     <article class="docs-body">
       <h1>{frontmatter.title}</h1>
@@ -39,46 +35,51 @@ const pages = docPages()
 <style>
   .docs {
     display: grid;
-    gap: 1.5rem;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
   }
 
   .docs-nav {
     font-size: 0.95rem;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 1rem;
   }
 
-  .docs-home {
-    font-weight: 700;
-    color: var(--text);
+  .docs-nav a {
+    display: block;
+    padding: 0.4rem 0;
+    color: var(--text-muted);
     text-decoration: none;
+    border-bottom: 1px solid var(--line);
   }
 
-  .docs-nav ul {
-    list-style: none;
-    padding: 0;
-    margin: 0.5rem 0 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
+  .docs-nav .docs-home {
+    font: 400 0.8rem 'IBM Plex Mono', monospace;
+    padding-bottom: 0.6rem;
   }
 
+  .docs-nav a:hover,
   .docs-nav a[aria-current='page'] {
     color: var(--text);
-    font-weight: 600;
-    text-decoration: none;
   }
 
-  .docs-body :global(img) {
-    max-width: 100%;
-    height: auto;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+  .docs-body {
+    max-width: 44rem;
   }
 
   .docs-body :global(code) {
     background: var(--bg-panel);
     padding: 0.1rem 0.3rem;
-    border-radius: 4px;
+  }
+
+  .docs-body :global(pre code) {
+    background: none;
+    padding: 0;
+  }
+
+  @media (max-width: 700px) {
+    .docs {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
   }
 </style>

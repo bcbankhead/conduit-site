@@ -1,6 +1,4 @@
-/* ARC-0973.1 — site layout. Every colour is a custom property from
-   theme.css, which is generated from arc_system/config/themes; no literal
-   colour belongs in this file. */
+/* MUST: every colour is a custom property from theme.css; no literal colour belongs in this file. */
 
 *,
 *::before,
@@ -8,13 +6,21 @@
   box-sizing: border-box;
 }
 
+/* GOTCHA: --line resolves var(--text) where it is declared, so every element that sets its own --text redeclares it. */
+:root,
+.sec,
+.site-header,
+.site-footer {
+  --line: color-mix(in srgb, var(--text) 22%, transparent);
+}
+
 html {
-  /* Dark is theme.css's default palette; native UI chrome follows it. */
   color-scheme: dark light;
   background: var(--bg-deep);
   color: var(--text);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.6;
+  font-family: Archivo, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 400;
+  line-height: 1.55;
 }
 
 body {
@@ -29,56 +35,244 @@ a {
   color: var(--link-color);
 }
 
-.site-header,
-.site-footer {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  padding: 1rem max(1rem, calc((100vw - 48rem) / 2));
-  background: var(--bg-panel);
-  border-bottom: 1px solid var(--border);
+a:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
 }
 
+code,
+pre,
+kbd {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* Header and footer */
+
+.site-header,
 .site-footer {
-  margin-top: auto;
-  border-top: 1px solid var(--border);
-  border-bottom: none;
-  color: var(--text-muted);
-  font-size: 0.875rem;
+  background: var(--bg-deep);
+  color: var(--text);
+}
+
+.site-header .wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
 }
 
 .site-header nav {
   display: flex;
-  gap: 1rem;
+  gap: 1.5rem;
   margin-left: auto;
+  font: 400 0.85rem 'IBM Plex Mono', monospace;
+}
+
+.site-header nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.site-header nav a:hover,
+.site-header nav a[aria-current='page'] {
+  color: var(--text);
 }
 
 .wordmark {
   color: var(--wordmark);
-  font-weight: 700;
-  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: lowercase;
   text-decoration: none;
 }
 
-main {
-  width: 100%;
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 2rem 1rem 3rem;
+.site-footer {
+  margin-top: auto;
+  color: var(--text-muted);
+  font: 400 0.8rem 'IBM Plex Mono', monospace;
 }
 
-h1,
-h2 {
-  line-height: 1.25;
+.site-footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  border-top: 1px solid var(--line);
+}
+
+.site-footer a {
+  color: var(--text-muted);
+}
+
+/* Inner pages */
+
+.page {
+  padding-top: 4rem;
+  padding-bottom: 6rem;
+}
+
+.page h1 {
+  font-family: Doto, monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 2.2rem;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  margin: 0 0 1rem;
+}
+
+.page h2 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin: 2.5rem 0 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.page pre {
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  padding: 1rem;
+  font-size: 0.9rem;
+  overflow-x: auto;
+}
+
+.page img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+}
+
+.measure {
+  max-width: 40rem;
+}
+
+/* Section vocabulary, shared by home and inner pages */
+
+.sec {
+  background: var(--bg-deep);
+  color: var(--text);
+  padding: 7rem 0;
+}
+
+.kicker {
+  font: 400 0.8rem/1 'IBM Plex Mono', monospace;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.word {
+  font-family: Doto, monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: clamp(3rem, 11vw, 9rem);
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+  margin: 0.2em 0 0;
+}
+
+.rule {
+  border: 0;
+  border-top: 1px solid var(--text);
+  margin: 0.3em 0 1.6rem;
 }
 
 .lede {
+  font-size: 1.35rem;
+  font-weight: 300;
+  max-width: 34ch;
+  margin: 0 0 2.5rem;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1.5rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.lab {
+  font: 400 0.85rem/1.5 'IBM Plex Mono', monospace;
   color: var(--text-muted);
-  font-size: 1.125rem;
+  margin: 0;
+}
+
+.ln {
+  font-size: 1.1rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.ln > :first-child {
+  margin-top: 0;
+}
+
+.ln > :last-child {
+  margin-bottom: 0;
+}
+
+.muted {
+  color: var(--text-muted);
 }
 
 .notice {
   border-left: 3px solid var(--accent);
   padding: 0.5rem 1rem;
   background: var(--bg-panel);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button.primary {
+  background: var(--accent);
+  color: var(--bg-deep);
+}
+
+@media (max-width: 700px) {
+  .row {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .site-header .wrap {
+    flex-wrap: wrap;
+  }
+
+  .site-header nav {
+    margin-left: 0;
+  }
 }

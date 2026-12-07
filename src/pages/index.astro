@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro'
-import FeatureBlock from '../components/FeatureBlock.astro'
 
 // The four stills of the proof section: one ticket, captured at each stop.
 const proof = [
@@ -10,147 +9,172 @@ const proof = [
   { stage: 'Land', image: '/media/proof-land.png', text: 'The branch is committed and landed. The ticket reads Dev Done, and waits for you to accept it.' },
 ]
 ---
-<Base title="Conduit" description="Conduit is a desktop workspace for running several Claude Code sessions at once — a ticket, a tab and a worktree for each piece of work, with live status in one place.">
-  <section class="hero">
-    <h1>Run many Claude Code sessions without losing track of any of them.</h1>
-    <p class="lede">Conduit is a desktop app that gives every piece of work its own ticket, its own terminal tab and its own copy of the code, and shows what every session is doing in one place.</p>
-    <p class="actions">
-      <a class="button primary" href="/download">Download Conduit</a>
-      <a class="button" href="/docs">Read the docs</a>
-    </p>
-  </section>
+<Base home title="Conduit" description="Conduit is a desktop workspace for running several Claude Code sessions at once — a ticket, a tab and a worktree for each piece of work, with live status in one place.">
+  <section class="sec s-graphite" id="define" aria-labelledby="define-word">
+    <div class="wrap">
+      <div class="hero">
+        <h1>Run many Claude Code sessions without losing track of any of them.</h1>
+        <p class="hero-lede">Conduit is a desktop app that gives every piece of work its own ticket, its own terminal tab and its own copy of the code, and shows what every session is doing in one place.</p>
+        <p class="actions">
+          <a class="button primary" href="/download">Download Conduit</a>
+          <a class="button" href="/docs">Read the docs</a>
+        </p>
+      </div>
 
-  <section class="spine">
-    <h2>The problem</h2>
-    <p>Claude Code is good enough that one session at a time stops being enough. So you open a second terminal, then a third. Each session knows only its own conversation. None of them knows what the others are doing, which branch they are on, or what was decided yesterday — and neither, after a while, do you.</p>
-  </section>
-
-  <section class="spine">
-    <h2>The answer</h2>
-    <p>Conduit makes one unit of work three things at once:</p>
-    <ul class="triple">
-      <li><strong>A ticket</strong> — a plain Markdown file holding the plan, the acceptance checklist and a log of what happened.</li>
-      <li><strong>A tab</strong> — a terminal running Claude Code, opened for that ticket and already told what it is working on.</li>
-      <li><strong>A worktree</strong> — a separate checkout of your repository on its own branch, so parallel sessions never edit the same files.</li>
-    </ul>
-    <p>Sessions report their progress back to Conduit as they work, so the board of tickets is always the current state of every session — not a list someone has to remember to update.</p>
-  </section>
-
-  <section class="spine">
-    <h2>One ticket, start to finish</h2>
-    <ol class="proof">
-      {proof.map((p) => (
-        <li>
-          <figure>
-            <img src={p.image} alt={`The ticket at its ${p.stage} stop in Conduit`} width="720" height="400" loading="lazy" decoding="async" />
-            <figcaption><strong>{p.stage}.</strong> {p.text}</figcaption>
-          </figure>
+      <p class="kicker">01</p>
+      <h2 class="word" id="define-word">Define</h2>
+      <hr class="rule" />
+      <p class="lede">Claude Code is good enough that one session at a time stops being enough.</p>
+      <ul class="rows">
+        <li class="row">
+          <h3 class="lab">The problem</h3>
+          <div class="ln">
+            <p>So you open a second terminal, then a third. Each session knows only its own conversation. None of them knows what the others are doing, which branch they are on, or what was decided yesterday — and neither, after a while, do you.</p>
+          </div>
         </li>
-      ))}
-    </ol>
+        <li class="row">
+          <h3 class="lab">The Docket, with live status</h3>
+          <div class="ln">
+            <p>The Docket is the panel that lists your tickets. Each session updates its own ticket’s status through Conduit’s tools as it works — Active when it starts, Dev Done when the work is verified, Blocked with a reason when it cannot go on — and the Docket shows the change the moment it is made.</p>
+            <img src="/media/docket.png" alt="The Docket listing tickets, each with its current status" width="256" height="460" loading="lazy" decoding="async" />
+          </div>
+        </li>
+        <li class="row">
+          <h3 class="lab">Conductor, for work too big for one session</h3>
+          <div class="ln">
+            <p>Split a large piece of work into subtasks and Conductor runs the whole tree in four phases: <strong>Analyze</strong> checks every claim the tickets make against the code, <strong>Dive</strong> asks you every open question, <strong>Plan</strong> writes a plan for each subtask, and <strong>Orchestrate</strong> launches each one in its own worktree and lands it when it is reviewed.</p>
+            <img src="/media/conductor.png" alt="A parent ticket on the Docket, its Begin control ready to start a Conductor run" width="720" height="400" loading="lazy" decoding="async" />
+          </div>
+        </li>
+      </ul>
+    </div>
   </section>
 
-  <section class="spine">
-    <h2>What is in it</h2>
-
-    <FeatureBlock title="The Docket, with live status" image="/media/docket.png" width={256} height={460} alt="The Docket listing tickets, each with its current status">
-      <p>The Docket is the panel that lists your tickets. Each session updates its own ticket’s status through Conduit’s tools as it works — Active when it starts, Dev Done when the work is verified, Blocked with a reason when it cannot go on — and the Docket shows the change the moment it is made.</p>
-    </FeatureBlock>
-
-    <FeatureBlock title="A worktree for every ticket">
-      <p>Begin Work opens the ticket in its own git worktree, on a branch named for the ticket. Two sessions working two tickets in the same repository never touch each other’s files, and each tab’s status bar shows exactly where it is standing.</p>
-    </FeatureBlock>
-
-    <FeatureBlock title="Conductor, for work too big for one session" image="/media/conductor.png" width={720} height={400} alt="A parent ticket on the Docket, its Begin control ready to start a Conductor run">
-      <p>Split a large piece of work into subtasks and Conductor runs the whole tree in four phases: <strong>Analyze</strong> checks every claim the tickets make against the code, <strong>Dive</strong> asks you every open question, <strong>Plan</strong> writes a plan for each subtask, and <strong>Orchestrate</strong> launches each one in its own worktree and lands it when it is reviewed.</p>
-    </FeatureBlock>
-
-    <FeatureBlock title="Guidance vectors">
-      <p>A guidance vector is a set of working rules and a tone that Conduit places in every session’s system prompt: plan before non-trivial work, record a test baseline before changing anything, say plainly what could not be verified. Every session starts with the same rules, so they do not drift from one session to the next.</p>
-    </FeatureBlock>
-
-    <FeatureBlock title="Tickets, plans and checklists that sessions keep">
-      <p>Conduit’s ticket system is built for an agent to read and write. A ticket carries a description, an accepted plan, an acceptance checklist judged item by item, and an activity log. Short instruction files called directives teach each session how to keep them — so the record of the work is written as the work happens, by the session doing it.</p>
-    </FeatureBlock>
+  <section class="sec s-silica" id="isolate" aria-labelledby="isolate-word">
+    <div class="wrap">
+      <p class="kicker">02</p>
+      <h2 class="word" id="isolate-word">Isolate</h2>
+      <hr class="rule" />
+      <p class="lede">Conduit makes one unit of work three things at once:</p>
+      <ul class="rows">
+        <li class="row">
+          <h3 class="lab">A ticket</h3>
+          <p class="ln">A plain Markdown file holding the plan, the acceptance checklist and a log of what happened.</p>
+        </li>
+        <li class="row">
+          <h3 class="lab">A tab</h3>
+          <p class="ln">A terminal running Claude Code, opened for that ticket and already told what it is working on.</p>
+        </li>
+        <li class="row">
+          <h3 class="lab">A worktree</h3>
+          <p class="ln">A separate checkout of your repository on its own branch, so parallel sessions never edit the same files.</p>
+        </li>
+        <li class="row">
+          <h3 class="lab">A worktree for every ticket</h3>
+          <p class="ln">Begin Work opens the ticket in its own git worktree, on a branch named for the ticket. Two sessions working two tickets in the same repository never touch each other’s files, and each tab’s status bar shows exactly where it is standing.</p>
+        </li>
+      </ul>
+      <p class="after">Sessions report their progress back to Conduit as they work, so the board of tickets is always the current state of every session — not a list someone has to remember to update.</p>
+    </div>
   </section>
 
-  <section class="spine closing">
-    <h2>Get started</h2>
-    <p>Conduit runs on your machine and works with the Claude Code you already use.</p>
-    <p class="actions">
-      <a class="button primary" href="/download">Download Conduit</a>
-      <a class="button" href="/docs/getting-started">Getting started</a>
-    </p>
+  <section class="sec s-alabaster" id="guide" aria-labelledby="guide-word">
+    <div class="wrap">
+      <p class="kicker">03</p>
+      <h2 class="word" id="guide-word">Guide</h2>
+      <hr class="rule" />
+      <p class="lede">Every session starts with the same rules, so they do not drift from one session to the next.</p>
+      <ul class="rows">
+        <li class="row">
+          <h3 class="lab">Guidance vectors</h3>
+          <p class="ln">A guidance vector is a set of working rules and a tone that Conduit places in every session’s system prompt: plan before non-trivial work, record a test baseline before changing anything, say plainly what could not be verified.</p>
+        </li>
+        <li class="row">
+          <h3 class="lab">Tickets, plans and checklists that sessions keep</h3>
+          <p class="ln">Conduit’s ticket system is built for an agent to read and write. A ticket carries a description, an accepted plan, an acceptance checklist judged item by item, and an activity log. Short instruction files called directives teach each session how to keep them — so the record of the work is written as the work happens, by the session doing it.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec s-rayleigh" id="land" aria-labelledby="land-word">
+    <div class="wrap">
+      <p class="kicker">04</p>
+      <h2 class="word" id="land-word">Land and learn</h2>
+      <hr class="rule" />
+      <p class="lede">One ticket, start to finish</p>
+      <ol class="rows">
+        {proof.map((p) => (
+          <li class="row">
+            <h3 class="lab">{p.stage}</h3>
+            <figure class="ln">
+              <img src={p.image} alt={`The ticket at its ${p.stage} stop in Conduit`} width="720" height="400" loading="lazy" decoding="async" />
+              <figcaption>{p.text}</figcaption>
+            </figure>
+          </li>
+        ))}
+        <li class="row">
+          <h3 class="lab">Get started</h3>
+          <div class="ln">
+            <p>Conduit runs on your machine and works with the Claude Code you already use.</p>
+            <p class="actions">
+              <a class="button primary" href="/download">Download Conduit</a>
+              <a class="button" href="/docs/getting-started">Getting started</a>
+            </p>
+          </div>
+        </li>
+      </ol>
+    </div>
   </section>
 </Base>
 
 <style>
   .hero {
-    padding: 2rem 0 1rem;
+    margin: 0 0 6rem;
   }
 
   .hero h1 {
     font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.2;
+    max-width: 24ch;
     margin: 0 0 1rem;
   }
 
-  .spine {
-    padding: 1.5rem 0;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-  }
-
-  .button {
-    display: inline-block;
-    padding: 0.6rem 1.1rem;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    color: var(--text);
-    text-decoration: none;
-    font-weight: 600;
-  }
-
-  .button.primary {
-    background: var(--accent);
-    color: var(--bg-deep);
-  }
-
-  .triple li {
-    margin-bottom: 0.5rem;
-  }
-
-  .proof {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  .proof figure {
+  .hero-lede {
+    color: var(--text-muted);
+    font-size: 1.125rem;
+    max-width: 40rem;
     margin: 0;
   }
 
-  .proof img {
+  .ln img {
     display: block;
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     height: auto;
+    margin-top: 1rem;
     border: 1px solid var(--border);
-    border-radius: 6px;
     background: var(--bg-panel);
   }
 
-  .proof figcaption {
-    margin-top: 0.5rem;
-    color: var(--text-muted);
+  figure.ln {
+    margin: 0;
   }
 
-  .closing {
-    border-top: 1px solid var(--border);
+  figure.ln img {
+    width: 100%;
+    margin-top: 0;
+  }
+
+  figcaption {
+    margin-top: 0.5rem;
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+
+  .after {
+    max-width: 40rem;
+    margin: 2.5rem 0 0;
   }
 </style>

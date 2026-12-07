@@ -9,4 +9,4 @@ const read = (name) => siteTheme(JSON.parse(readFileSync(new URL(name, themes), 
 
 const out = fileURLToPath(new URL('../src/styles/theme.css', import.meta.url))
 mkdirSync(dirname(out), { recursive: true })
-writeFileSync(out, siteThemeCss(read(SITE_THEME_FILES.dark), read(SITE_THEME_FILES.light)))
+writeFileSync(out, siteThemeCss(Object.fromEntries(Object.entries(SITE_THEME_FILES).map(([name, file]) => [name, read(file)]))))
