@@ -1,4 +1,13 @@
 /* Colour tokens. Light by default, dark when the system asks for it. Each .s-* class is a section's theme. */
+/* WHY: the home page's fixed mark crosses every section, so its alternate fill lives on :root, not a section class. */
+:root {
+  --mark-over-rayleigh: #ffffff;
+  /* WHY: Conduit's Code Review control colour (App.css --status-review), so the Land buttons match the app. */
+  --status-review: #c678dd;
+  /* WHY: Conduit's Active green (#3fb950) with hue moved 20% toward blue and 50% brighter, for the home section menu. */
+  --menu-green: #57ffad;
+}
+
 :root {
   --bg-deep: #21252b;
   --bg-panel: #282c34;
@@ -54,6 +63,24 @@
   --accent: #0055cc;
   --link-color: #468df0;
   --wordmark: #85d4f2;
+}
+
+/* WHY: Flow.astro's lanes take Conduit's artifact flowchart pairs (artifact-skeleton.html): a the subject blue, b the counterpart green. */
+.s-graphite {
+  --flow-surface: #282c34;
+  --flow-a: #79adff;
+  --flow-a-fill: rgba(121, 173, 255, 0.12);
+  --flow-b: #5bc894;
+  --flow-b-fill: rgba(91, 200, 148, 0.12);
+}
+
+.s-silica,
+.s-alabaster {
+  --flow-surface: #ffffff;
+  --flow-a: #1b5fc9;
+  --flow-a-fill: rgba(27, 95, 201, 0.085);
+  --flow-b: #1c7a52;
+  --flow-b-fill: rgba(28, 122, 82, 0.085);
 }
 
 .s-rayleigh {

@@ -46,11 +46,24 @@ kbd {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
+/* SIDE: the home page sizes and places its fixed mark and section menu from --container and --gutter. */
+:root {
+  --container: 68rem;
+  --gutter: 1.5rem;
+  /* SIDE: the home section menu's height and offset are computed from the word's size and leading. */
+  --word-size: clamp(3rem, 11vw, 9rem);
+  --word-leading: 0.95;
+  /* WHY: Doto's em metrics, measured with canvas measureText in Chrome, align the home menu to the word's capitals. */
+  --doto-ascent: 0.95;
+  --doto-descent: 0.25;
+  --doto-cap: 0.6875;
+}
+
 .wrap {
   width: 100%;
-  max-width: 68rem;
+  max-width: var(--container);
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 var(--gutter);
 }
 
 /* Header and footer */
@@ -174,9 +187,9 @@ kbd {
   font-family: Doto, monospace;
   font-weight: 700;
   text-transform: uppercase;
-  font-size: clamp(3rem, 11vw, 9rem);
+  font-size: var(--word-size);
   letter-spacing: 0.02em;
-  line-height: 0.95;
+  line-height: var(--word-leading);
   margin: 0.2em 0 0;
 }
 
