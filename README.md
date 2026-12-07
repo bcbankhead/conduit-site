@@ -21,9 +21,9 @@ Node is pinned by `.nvmrc` (and `engines`); CI and the Pages workflow read the s
 
 ## Deploy
 
-`.github/workflows/pages.yml` builds the site and publishes it to GitHub Pages. The site is served at `bcbankhead.github.io/conduit-site`, set in `astro.config.mjs`. To move it to `buildwithconduit.dev`, set `site` to that domain and `base` to `/`, then point the domain at GitHub Pages.
+`.github/workflows/pages.yml` builds the site and publishes it to GitHub Pages on every push to `main`, at `https://buildwithconduit.dev`. The custom domain is set by `public/CNAME`; `astro.config.mjs` sets `site` and the root `base`.
 
-Repository setting required once: **Settings → Pages → Source: GitHub Actions**.
+DNS: the domain’s nameservers are GoDaddy’s. The apex has the GitHub Pages `A` and `AAAA` records, and `www` is a `CNAME` to `bcbankhead.github.io`.
 
 ## CI
 
