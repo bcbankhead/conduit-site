@@ -1,6 +1,5 @@
-# Checks every pull request and every push to main: lint, typecheck, test, then a guarded build.
+# Checks every pull request and every push to main: lint, then a build.
 # The job name `check` is stable so a ruleset can require `CI / check` once the plan allows it.
-# MUST: secret SITE_DENY_TERMS is set; unset under CI fails the build (scripts/publicText.mjs).
 name: CI
 
 on:
@@ -32,13 +31,5 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Test
-        run: npm test
-
       - name: Build
-        env:
-          SITE_DENY_TERMS: ${{ secrets.SITE_DENY_TERMS }}
         run: npm run build

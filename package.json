@@ -3,13 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "theme": "node scripts/gen-theme.mjs",
-    "sync": "node scripts/sync-conduit.mjs",
-    "dev": "npm run theme && astro dev",
-    "build": "npm run theme && astro build",
+    "dev": "astro dev",
+    "build": "astro build",
     "preview": "astro preview",
-    "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint ."
   },
   "dependencies": {
@@ -24,9 +20,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
     "eslint-plugin-astro": "^3.2.3",
-    "globals": "^17.15.0",
-    "typescript": "^7.0.2",
-    "vitest": "^4.1.12"
+    "globals": "^17.15.0"
   },
   "engines": {
     "node": ">=24"

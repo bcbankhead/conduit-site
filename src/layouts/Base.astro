@@ -1,8 +1,6 @@
 ---
 // MUST: colours come only from styles/theme.css.
 // MUST: fonts are self-hosted, so no page requests a third-party font host.
-import { HOME_EDGE_THEMES } from '../themeTokens.js'
-import { isCurrentNav } from '../siteNav.js'
 import '@fontsource/doto/latin-700.css'
 import '@fontsource/archivo/latin-300.css'
 import '@fontsource/archivo/latin-400.css'
@@ -20,11 +18,13 @@ interface Props {
 
 const { title, description = 'Conduit — a desktop workspace for running Claude Code sessions against tickets.', home = false } = Astro.props
 const pageTitle = title === 'Conduit' ? title : `${title} — Conduit`
-const nav = [
-  { href: '/docs', label: 'Docs' },
-  { href: '/download', label: 'Download' },
-  { href: '/changelog', label: 'Changelog' },
-]
+// Pages are served under the project path until a custom domain is attached; BASE_URL carries it.
+// The home header takes the first home section's theme, the footer the last one's.
+const headerTheme = 's-graphite'
+const footerTheme = 's-rayleigh'
+const base = (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/')
+const nav = [{ href: `${base}download`, label: 'Download', path: '/download' }]
+const current = (path: string) => Astro.url.pathname.replace(/\/$/, '').endsWith(path)
 ---
 <!doctype html>
 <html lang="en">
@@ -32,17 +32,17 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <!-- No icon yet; an empty one stops every visit requesting /favicon.ico, which the distribution answers with 404.html. -->
+    <!-- No icon yet; an empty one stops every visit requesting /favicon.ico. -->
     <link rel="icon" href="data:," />
     <title>{pageTitle}</title>
   </head>
   <body>
-    <header class:list={['site-header', { [`s-${HOME_EDGE_THEMES.header}`]: home }]}>
+    <header class:list={['site-header', { [headerTheme]: home }]}>
       <div class="wrap">
-        <a class="wordmark" href="/">Conduit</a>
+        <a class="wordmark" href={base}>Conduit</a>
         <nav aria-label="Site">
           {nav.map((n) => (
-            <a href={n.href} aria-current={isCurrentNav(Astro.url.pathname, n.href) ? 'page' : undefined}>{n.label}</a>
+            <a href={n.href} aria-current={current(n.path) ? 'page' : undefined}>{n.label}</a>
           ))}
         </nav>
       </div>
@@ -56,11 +56,11 @@ const nav = [
         <slot />
       </main>
     )}
-    <footer class:list={['site-footer', { [`s-${HOME_EDGE_THEMES.footer}`]: home }]}>
+    <footer class:list={['site-footer', { [footerTheme]: home }]}>
       <div class="wrap">
         <span>© {new Date().getFullYear()} Conduit</span>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
+        <a href={`${base}privacy`}>Privacy</a>
+        <a href={`${base}terms`}>Terms</a>
       </div>
     </footer>
   </body>
