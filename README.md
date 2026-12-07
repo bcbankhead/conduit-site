@@ -18,6 +18,7 @@ Node is pinned by `.nvmrc` (and `engines`); CI and the Pages workflow read the s
 - `src/pages/download.astro`: links to the Windows and macOS installers, which are GitHub Release assets on this repository. Upload each build as `Conduit-Setup.exe` or `Conduit.dmg` on the latest release.
 - `src/pages/privacy.astro`, `terms.astro`, `404.astro`.
 - `public/media/`: the screenshots.
+- `src/components/`: `Thumb.astro`, a screenshot thumbnail that expands on hover or focus, and `Flow.astro`, a two-lane flow figure drawn from a data object.
 
 ## Deploy
 

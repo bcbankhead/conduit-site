@@ -1,0 +1,61 @@
+---
+// INV: hover or keyboard focus grows the square thumbnail to its natural size, capped at the column width.
+// MUST: the enclosing column is a size container (container-type: inline-size), or 100cqi has nothing to resolve against.
+interface Props {
+  src: string
+  alt: string
+  /** INV: the expanded still draws at this natural size or the column width, whichever is smaller. */
+  width: number
+  height: number
+}
+
+const { src, alt, width, height } = Astro.props
+---
+<span class="thumb" tabindex="0" style={`--w: ${width}px; --ratio: ${height / width}`}>
+  <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+</span>
+
+<style>
+  .thumb {
+    --size: 128px;
+    position: relative;
+    display: block;
+    width: var(--size);
+    height: var(--size);
+    margin: 1rem 0 0;
+  }
+
+  .thumb:focus-visible {
+    outline: 2px solid var(--link-color);
+    outline-offset: 2px;
+  }
+
+  /* WHY: z-index 2 lifts every still above the home page's difference-blended .mark. */
+  /* WHY: z-index 3 lifts the expanded still over its neighbours and under the banner (4). */
+  img {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    width: var(--size);
+    height: var(--size);
+    object-fit: cover;
+    object-position: left top;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    transition: width 0.25s ease, height 0.25s ease;
+  }
+
+  .thumb:hover img,
+  .thumb:focus-visible img {
+    z-index: 3;
+    width: min(var(--w), 100cqi);
+    height: calc(min(var(--w), 100cqi) * var(--ratio));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      transition: none;
+    }
+  }
+</style>

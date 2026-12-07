@@ -1,21 +1,81 @@
 ---
 import Base from '../layouts/Base.astro'
+import { existsSync, readFileSync } from 'node:fs'
+import Thumb from '../components/Thumb.astro'
+import Flow from '../components/Flow.astro'
 
 const base = (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/')
 
-// The four stills of the proof section: one ticket, captured at each stop.
+// INV: a still's size comes from its PNG header (IHDR width and height at bytes 16 and 20).
+// INV: a still not yet in public/media is null, and renders as a labelled placeholder.
+/** @param {string} name */
+const still = (name) => {
+  const path = `public/media/${name}`
+  if (!existsSync(path)) return null
+  const png = readFileSync(path)
+  return { src: `${base}media/${name}`, width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
+}
+
+// INV: one still per ticket state, in the order a ticket passes through them.
+const docketStills = [
+  { name: 'docket-active.png', alt: 'A ticket on the Docket reading Active, about a third complete', caption: 'Active, about a third of the way through. The session reports its progress as it goes, and its next step shows on the card.' },
+  { name: 'docket-blocked.png', alt: 'A ticket on the Docket reading Blocked, with its block reason', caption: 'Blocked, barely started. The session stopped and said why rather than guessing, in its own words, beside the controls to pick it back up.' },
+  { name: 'docket-onhold.png', alt: 'A ticket on the Docket reading On Hold, with what it waits on', caption: 'On Hold. Parked on purpose, with what it waits on and what resumes it.' },
+  { name: 'docket-devdone.png', alt: 'A ticket on the Docket reading Dev Done', caption: 'Dev Done. The session verified its work and landed it; the ticket waits for you to accept it.' },
+  { name: 'docket-complete.png', alt: 'A subtask on the Docket reading Complete, under its parent', caption: 'Complete. You accepted the work, and its parent counts it: one of three subtasks done.' },
+].map((d) => ({ ...d, image: still(d.name) }))
+
+const attention = { name: 'attention-gleam.png', alt: 'A terminal tab gleaming because its session is waiting for you' }
+const attentionStill = still(attention.name)
+
+const conductorFlow = {
+  aria: 'Conductor runs a ticket tree: it analyzes, you answer its questions, it plans, it runs each subtask in its own worktree, and you accept the landed work.',
+  lanes: { a: { label: 'Conductor', sub: 'runs the tree' }, b: { label: 'You', sub: 'answer and accept' } },
+  steps: [
+    { lane: 'a', label: 'Analyze', detail: 'Checks every claim the tickets make against the code, before anything is planned.', ref: 'whole tree' },
+    { lane: 'b', label: 'Dive', cross: 'questions', detail: 'You answer every open question, one at a time, each asked with a recommendation.', ref: 'recorded on the subtask' },
+    { lane: 'a', label: 'Plan', cross: 'answers', detail: 'Writes a plan and an acceptance checklist for each subtask, from your answers.', ref: 'per subtask' },
+    {
+      lane: 'a', label: 'Orchestrate', detail: 'Launches each subtask in its own worktree, reviews it, and lands it.', ref: 'in parallel',
+      units: [{ label: 'Subtask .1', ref: 'worktree' }, { label: 'Subtask .2', ref: 'worktree' }, { label: 'Subtask .3', ref: 'worktree' }],
+    },
+    { lane: 'b', label: 'Accept', cross: 'landed', detail: 'You accept the landed work, and the tree is complete.', ref: 'Dev Done → Complete' },
+  ],
+}
+
+// INV: one entry per stop of a single ticket: the Docket control it shows there, and a still of it.
 const proof = [
-  { stage: 'Plan', image: '/media/proof-plan.png', text: 'The ticket is filed and reads To Do. Build Plan opens a session that writes its plan and acceptance checklist, and you accept them.' },
-  { stage: 'Work', image: '/media/proof-work.png', text: 'With a plan accepted, the control becomes Begin Work, which opens a tab in the ticket’s own worktree to carry the plan out.' },
-  { stage: 'Review', image: '/media/proof-review.png', text: 'While the session works, the ticket reads Active and shows its next step. When the work is done, Code Review opens a fresh tab to review it.' },
-  { stage: 'Land', image: '/media/proof-land.png', text: 'The branch is committed and landed. The ticket reads Dev Done, and waits for you to accept it.' },
+  { stage: 'Plan', button: 'Build Plan', glyph: 'play', tone: 'plain', image: 'proof-begin.png', text: 'The ticket is filed and reads To Do. Build Plan opens a session that writes its plan and acceptance checklist, and you accept them. For a ticket with subtasks, Begin first shows what the tree holds and estimates the questions ahead.' },
+  { stage: 'Work', button: 'Begin Work', glyph: 'play', tone: 'plain', image: 'proof-work.png', text: 'With a plan accepted, the control becomes Begin Work, which opens a tab in the ticket’s own worktree to carry the plan out.' },
+  { stage: 'Review', button: 'Code Review', glyph: 'rewind', tone: 'review', image: 'proof-review.png', text: 'While the session works, the ticket reads Active and shows its next step. When the work is done, Code Review opens a fresh tab to review it.' },
+  { stage: 'Land', button: 'Development Done', glyph: 'end', tone: 'done', image: 'proof-land.png', text: 'The branch is committed and landed. The ticket reads Dev Done, and waits for you to accept it.' },
+].map((p) => ({ ...p, still: still(p.image) }))
+
+// INV: in page order, and each id is a section's own id.
+const sections = [
+  { id: 'define', word: 'Define' },
+  { id: 'isolate', word: 'Isolate' },
+  { id: 'guide', word: 'Guide' },
+  { id: 'land', word: 'Land' },
 ]
 ---
 <Base home title="Conduit" description="Conduit is a desktop workspace for running several Claude Code sessions at once — a ticket, a tab and a worktree for each piece of work, with live status in one place.">
+  <nav class="sections" aria-label="Sections">
+    {sections.map((s) => (
+      <a href={`#${s.id}`} data-section={s.id}>{s.word}</a>
+    ))}
+  </nav>
   <section class="sec s-graphite" id="define" aria-labelledby="define-word">
+    <!-- WHY: geometry from conduit's scripts/gen-icons.mjs; the viewBox is cropped to the drawn extent (3..21) so the insets land on the circles. -->
+    <svg class="mark" viewBox="3 3 18 18" aria-hidden="true" focusable="false">
+      <circle cx="7" cy="7" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="17" cy="7" r="4" fill="currentColor" />
+      <circle cx="7" cy="17" r="4" fill="currentColor" />
+      <circle cx="17" cy="17" r="4" fill="currentColor" />
+    </svg>
     <div class="wrap">
       <div class="hero">
-        <h1>Run many Claude Code sessions without losing track of any of them.</h1>
+        <h1>Maintain your sanity. Not your agents.</h1>
         <p class="hero-lede">Conduit is a desktop app that gives every piece of work its own ticket, its own terminal tab and its own copy of the code, and shows what every session is doing in one place.</p>
         <p class="actions">
           <a class="button primary" href={`${base}download`}>Download Conduit</a>
@@ -23,112 +83,487 @@ const proof = [
       </div>
 
       <p class="kicker">01</p>
-      <h2 class="word" id="define-word">Define</h2>
-      <hr class="rule" />
-      <p class="lede">Claude Code is good enough that one session at a time stops being enough.</p>
-      <ul class="rows">
-        <li class="row">
-          <h3 class="lab">The problem</h3>
-          <div class="ln">
-            <p>So you open a second terminal, then a third. Each session knows only its own conversation. None of them knows what the others are doing, which branch they are on, or what was decided yesterday — and neither, after a while, do you.</p>
-          </div>
-        </li>
-        <li class="row">
-          <h3 class="lab">The Docket, with live status</h3>
-          <div class="ln">
-            <p>The Docket is the panel that lists your tickets. Each session updates its own ticket’s status through Conduit’s tools as it works — Active when it starts, Dev Done when the work is verified, Blocked with a reason when it cannot go on — and the Docket shows the change the moment it is made.</p>
-            <img src={`${base}media/docket.png`} alt="The Docket listing tickets, each with its current status" width="256" height="460" loading="lazy" decoding="async" />
-          </div>
-        </li>
-        <li class="row">
-          <h3 class="lab">Conductor, for work too big for one session</h3>
-          <div class="ln">
-            <p>Split a large piece of work into subtasks and Conductor runs the whole tree in four phases: <strong>Analyze</strong> checks every claim the tickets make against the code, <strong>Dive</strong> asks you every open question, <strong>Plan</strong> writes a plan for each subtask, and <strong>Orchestrate</strong> launches each one in its own worktree and lands it when it is reviewed.</p>
-            <img src={`${base}media/conductor.png`} alt="A parent ticket on the Docket, its Begin control ready to start a Conductor run" width="720" height="400" loading="lazy" decoding="async" />
-          </div>
-        </li>
-      </ul>
+      <div class="head">
+        <h2 class="word" id="define-word">Define</h2>
+        <hr class="rule" />
+      </div>
+      <div class="body">
+        <p class="lede">Claude Code is good enough that one session at a time stops being enough.</p>
+        <ul class="rows">
+          <li class="row">
+            <h3 class="lab">The problem</h3>
+            <div class="ln">
+              <p>So you open a second terminal, then a third. Each session knows only its own conversation. None of them knows what the others are doing, which branch they are on, or what was decided yesterday — and neither, after a while, do you.</p>
+            </div>
+          </li>
+          <li class="row">
+            <h3 class="lab">The Docket, with live status</h3>
+            <div class="ln">
+              <p>The Docket is the panel that lists your tickets. Each session updates its own ticket’s status through Conduit’s tools as it works — Active when it starts, Dev Done when the work is verified, Blocked with a reason when it cannot go on — and the Docket shows the change the moment it is made.</p>
+              <ul class="stills">
+                {docketStills.map((d) => (
+                  <li class="still">
+                    {d.image
+                      ? <Thumb src={d.image.src} alt={d.alt} width={d.image.width} height={d.image.height} />
+                      : <span class="pending">Screenshot pending <code>{d.name}</code></span>}
+                    <p class="still-cap">{d.caption}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+          <li class="row">
+            <h3 class="lab">Intelligent task creation</h3>
+            <div class="ln">
+              <p>Split a large piece of work into context-centric subtasks. Every ticket carries an estimate of the context its work will need, built line by line from what the session will have to read rather than guessed. When that estimate passes what one session can hold, the work is split along a real seam into subtasks that each fit a single session, with the dependencies between them recorded, so no agent runs out of room halfway through.</p>
+              <p>Before a ticket is filed it is checked against the open ones, so the same idea is not filed twice.</p>
+            </div>
+          </li>
+          <li class="row">
+            <h3 class="lab">Audio and visual cues</h3>
+            <div class="ln">
+              <p>When a session needs you, its tab gleams and Conduit plays an attention sound — unless that tab is the one you are already looking at. When a branch lands, a second sound confirms it. With Conduit in the background, the taskbar flashes, or the Dock icon bounces on macOS. Either sound can be switched off or replaced with your own.</p>
+              {attentionStill
+                ? <Thumb src={attentionStill.src} alt={attention.alt} width={attentionStill.width} height={attentionStill.height} />
+                : <span class="pending">Screenshot pending <code>{attention.name}</code></span>}
+            </div>
+          </li>
+        </ul>
+      </div>
     </div>
   </section>
 
   <section class="sec s-silica" id="isolate" aria-labelledby="isolate-word">
     <div class="wrap">
       <p class="kicker">02</p>
-      <h2 class="word" id="isolate-word">Isolate</h2>
-      <hr class="rule" />
-      <p class="lede">Conduit makes one unit of work three things at once:</p>
-      <ul class="rows">
-        <li class="row">
-          <h3 class="lab">A ticket</h3>
-          <p class="ln">A plain Markdown file holding the plan, the acceptance checklist and a log of what happened.</p>
-        </li>
-        <li class="row">
-          <h3 class="lab">A tab</h3>
-          <p class="ln">A terminal running Claude Code, opened for that ticket and already told what it is working on.</p>
-        </li>
-        <li class="row">
-          <h3 class="lab">A worktree</h3>
-          <p class="ln">A separate checkout of your repository on its own branch, so parallel sessions never edit the same files.</p>
-        </li>
-        <li class="row">
-          <h3 class="lab">A worktree for every ticket</h3>
-          <p class="ln">Begin Work opens the ticket in its own git worktree, on a branch named for the ticket. Two sessions working two tickets in the same repository never touch each other’s files, and each tab’s status bar shows exactly where it is standing.</p>
-        </li>
-      </ul>
-      <p class="after">Sessions report their progress back to Conduit as they work, so the board of tickets is always the current state of every session — not a list someone has to remember to update.</p>
+      <div class="head">
+        <h2 class="word" id="isolate-word">Isolate</h2>
+        <hr class="rule" />
+      </div>
+      <div class="body">
+        <p class="lede">Conduit makes one unit of work three things at once:</p>
+        <ul class="rows">
+          <li class="row">
+            <h3 class="lab">A ticket</h3>
+            <p class="ln">A plain Markdown file holding the plan, the acceptance checklist and a log of what happened.</p>
+          </li>
+          <li class="row">
+            <h3 class="lab">A tab</h3>
+            <p class="ln">A terminal running Claude Code, opened for that ticket and already told what it is working on.</p>
+          </li>
+          <li class="row">
+            <h3 class="lab">A worktree</h3>
+            <p class="ln">A separate checkout of your repository on its own branch, so parallel sessions never edit the same files.</p>
+          </li>
+          <li class="row">
+            <h3 class="lab">A worktree for every ticket</h3>
+            <p class="ln">Begin Work opens the ticket in its own git worktree, on a branch named for the ticket. Two sessions working two tickets in the same repository never touch each other’s files, and each tab’s status bar shows exactly where it is standing.</p>
+          </li>
+        </ul>
+        <p class="after">Sessions report their progress back to Conduit as they work, so the board of tickets is always the current state of every session — not a list someone has to remember to update.</p>
+      </div>
     </div>
   </section>
 
   <section class="sec s-alabaster" id="guide" aria-labelledby="guide-word">
     <div class="wrap">
       <p class="kicker">03</p>
-      <h2 class="word" id="guide-word">Guide</h2>
-      <hr class="rule" />
-      <p class="lede">Every session starts with the same rules, so they do not drift from one session to the next.</p>
-      <ul class="rows">
-        <li class="row">
-          <h3 class="lab">Guidance vectors</h3>
-          <p class="ln">A guidance vector is a set of working rules and a tone that Conduit places in every session’s system prompt: plan before non-trivial work, record a test baseline before changing anything, say plainly what could not be verified.</p>
-        </li>
-        <li class="row">
-          <h3 class="lab">Tickets, plans and checklists that sessions keep</h3>
-          <p class="ln">Conduit’s ticket system is built for an agent to read and write. A ticket carries a description, an accepted plan, an acceptance checklist judged item by item, and an activity log. Short instruction files called directives teach each session how to keep them — so the record of the work is written as the work happens, by the session doing it.</p>
-        </li>
-      </ul>
+      <div class="head">
+        <h2 class="word" id="guide-word">Guide</h2>
+        <hr class="rule" />
+      </div>
+      <div class="body">
+        <p class="lede">Every session starts with the same rules, so they do not drift from one session to the next.</p>
+        <ul class="rows">
+          <li class="row">
+            <h3 class="lab">Conductor, for work too big for one session</h3>
+            <div class="ln">
+              <p>Split a large piece of work into subtasks and Conductor runs the whole tree in four phases: <strong>Analyze</strong> checks every claim the tickets make against the code, <strong>Dive</strong> asks you every open question, <strong>Plan</strong> writes a plan for each subtask, and <strong>Orchestrate</strong> launches each one in its own worktree and lands it when it is reviewed.</p>
+              <Thumb src={`${base}media/conductor.png`} alt="A parent ticket on the Docket, its Begin control ready to start a Conductor run" width={720} height={400} />
+            </div>
+            <Flow flow={conductorFlow} caption="One run of Conductor: the questions cross to you once, after Analyze, and the work crosses back once, when it lands." />
+          </li>
+          <li class="row">
+            <h3 class="lab">Guidance vectors</h3>
+            <p class="ln">A guidance vector is a set of working rules and a tone that Conduit places in every session’s system prompt: plan before non-trivial work, record a test baseline before changing anything, say plainly what could not be verified.</p>
+          </li>
+          <li class="row">
+            <h3 class="lab">Tickets, plans and checklists that sessions keep</h3>
+            <p class="ln">Conduit’s ticket system is built for an agent to read and write. A ticket carries a description, an accepted plan, an acceptance checklist judged item by item, and an activity log. Short instruction files called directives teach each session how to keep them — so the record of the work is written as the work happens, by the session doing it.</p>
+          </li>
+        </ul>
+      </div>
     </div>
   </section>
 
   <section class="sec s-rayleigh" id="land" aria-labelledby="land-word">
     <div class="wrap">
       <p class="kicker">04</p>
-      <h2 class="word" id="land-word">Land and learn</h2>
-      <hr class="rule" />
-      <p class="lede">One ticket, start to finish</p>
-      <ol class="rows">
-        {proof.map((p) => (
+      <div class="head">
+        <h2 class="word" id="land-word">Land</h2>
+        <hr class="rule" />
+      </div>
+      <div class="body">
+        <p class="lede">One ticket, start to finish</p>
+        <ol class="rows">
+          {proof.map((p) => (
+            <li class="row">
+              <h3 class="lab">{p.stage}</h3>
+              <figure class="ln">
+                <span class:list={['stage-btn', 's-graphite', `tone-${p.tone}`]}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    {p.glyph === 'play' && <path d="M4 2.5v11l9-5.5z" />}
+                    {p.glyph === 'rewind' && <path d="M8 2.5v11l-7-5.5zM15 2.5v11l-7-5.5z" />}
+                    {p.glyph === 'end' && <path d="M2 2.5v11l8-5.5zM11 2.5h2.5v11H11z" />}
+                  </svg>
+                  {p.button}
+                </span>
+                {p.still && <Thumb src={p.still.src} alt={`The ticket at its ${p.stage} stop in Conduit`} width={p.still.width} height={p.still.height} />}
+                <figcaption>{p.text}</figcaption>
+              </figure>
+            </li>
+          ))}
           <li class="row">
-            <h3 class="lab">{p.stage}</h3>
-            <figure class="ln">
-              <img src={base + p.image.slice(1)} alt={`The ticket at its ${p.stage} stop in Conduit`} width="720" height="400" loading="lazy" decoding="async" />
-              <figcaption>{p.text}</figcaption>
-            </figure>
+            <h3 class="lab">Get started</h3>
+            <div class="ln">
+              <p>Conduit runs on your machine and works with the Claude Code you already use.</p>
+              <p class="actions">
+                <a class="button primary" href={`${base}download`}>Download Conduit</a>
+              </p>
+            </div>
           </li>
-        ))}
-        <li class="row">
-          <h3 class="lab">Get started</h3>
-          <div class="ln">
-            <p>Conduit runs on your machine and works with the Claude Code you already use.</p>
-            <p class="actions">
-              <a class="button primary" href={`${base}download`}>Download Conduit</a>
-            </p>
-          </div>
-        </li>
-      </ol>
+        </ol>
+      </div>
     </div>
   </section>
 </Base>
 
+<script>
+  const banner = () => parseFloat(getComputedStyle(document.body).getPropertyValue('--banner-h')) || 0
+
+  // WHY: 1px of slack, because smooth scrolling settles a fraction of a pixel either side of a menu click's target.
+  /** @param {Element} el @param {Element} section */
+  const inside = (el, section) => {
+    const e = el.getBoundingClientRect()
+    const r = section.getBoundingClientRect()
+    return e.top >= r.top - 1 && e.bottom <= r.bottom + 1
+  }
+
+  const mark = document.querySelector('.mark')
+  const menu = /** @type {HTMLElement | null} */ (document.querySelector('.sections'))
+  const rayleigh = document.querySelector('.s-rayleigh')
+
+  // INV: both overlays switch colour only once wholly inside Rayleigh.
+  const overlays = () => {
+    const scrolled = window.scrollY > 0
+    for (const el of [mark, menu]) {
+      if (!el) continue
+      el.classList.toggle('scrolled', scrolled)
+      el.classList.toggle('over-rayleigh', !!rayleigh && inside(el, rayleigh))
+    }
+  }
+  window.addEventListener('scroll', overlays, { passive: true })
+  overlays()
+
+  // INV: --band-h sizes the opaque band behind a pinned title, which hides the section's scrolling text.
+  // WHY: stills, buttons and figures sit above the mark and so above the band, so each is clipped at the band's edge instead.
+  const BAND_GAP = 12
+  const pins = [...document.querySelectorAll('.sec')].map((sec) => ({
+    head: /** @type {HTMLElement | null} */ (sec.querySelector('.head')),
+    rule: /** @type {HTMLElement | null} */ (sec.querySelector('.head .rule')),
+    lifted: /** @type {HTMLElement[]} */ ([...sec.querySelectorAll('.body .thumb img, .body .stage-btn, .body .flowbox')]),
+  }))
+
+  const pin = () => {
+    const edge = banner() + 0.5
+    for (const { head, rule, lifted } of pins) {
+      if (!head || !rule) continue
+      const top = head.getBoundingClientRect().top
+      const pinned = top <= edge
+      // GOTCHA: offsetTop is measured inside .head, because a sticky .head is the rule's offsetParent.
+      const band = rule.offsetTop + rule.offsetHeight + BAND_GAP
+      head.classList.toggle('pinned', pinned)
+      head.style.setProperty('--band-h', pinned ? `${band}px` : '0px')
+      for (const el of lifted) {
+        const y = top + band - el.getBoundingClientRect().top
+        el.style.clipPath = pinned && y > 0 ? `polygon(-100vw ${y}px, 200vw ${y}px, 200vw 100000px, -100vw 100000px)` : ''
+      }
+    }
+  }
+  window.addEventListener('scroll', pin, { passive: true })
+  window.addEventListener('resize', pin)
+  document.fonts.ready.then(pin)
+  pin()
+
+  // INV: only a downward scroll snaps, gliding the next section's top to the banner from the upper SNAP_ZONE.
+  // AVOID: CSS scroll-snap; Chrome's proximity snapping pulls wheel scrolling back inside sections taller than the viewport.
+  const SNAP_ZONE = 0.3
+  const SNAP_SETTLE_MS = 180
+  const snapSections = [...document.querySelectorAll('.sec')]
+  let lastY = window.scrollY
+  let downward = false
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let snapTimer
+  const snap = () => {
+    if (!downward) return
+    const b = banner()
+    for (const sec of snapSections) {
+      const t = sec.getBoundingClientRect().top
+      if (t > b + 1 && t <= b + window.innerHeight * SNAP_ZONE) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        window.scrollTo({ top: window.scrollY + t - b, behavior: reduce ? 'auto' : 'smooth' })
+        return
+      }
+    }
+  }
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY
+    if (y !== lastY) downward = y > lastY
+    lastY = y
+    clearTimeout(snapTimer)
+    snapTimer = setTimeout(snap, SNAP_SETTLE_MS)
+  }, { passive: true })
+
+  // INV: the word for the section under the banner is filled; a click scrolls that section's top to the banner's edge.
+  if (menu) {
+    const links = /** @type {HTMLAnchorElement[]} */ ([...menu.querySelectorAll('a[data-section]')])
+    const targets = links.map((a) => document.getElementById(a.dataset.section ?? ''))
+    // INV: while a click's smooth scroll runs, the sections it passes never take the fill.
+    /** @type {string | null} */
+    let pinned = null
+
+    /** @param {string | null} id */
+    const fill = (id) => {
+      for (const a of links) a.classList.toggle('active', a.dataset.section === id)
+    }
+
+    const current = () => {
+      const edge = banner() + 1
+      let id = targets[0]?.id ?? null
+      for (const t of targets) if (t && t.getBoundingClientRect().top <= edge) id = t.id
+      return id
+    }
+
+    // WHY: a 150ms debounce stands in for scrollend, which Safari lacks.
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let settle
+    window.addEventListener('scroll', () => {
+      if (!pinned) fill(current())
+      clearTimeout(settle)
+      settle = setTimeout(() => { pinned = null; fill(current()) }, 150)
+    }, { passive: true })
+
+    for (const a of links) {
+      a.addEventListener('click', (e) => {
+        const target = document.getElementById(a.dataset.section ?? '')
+        if (!target) return
+        e.preventDefault()
+        const top = target.getBoundingClientRect().top + window.scrollY - banner()
+        if (Math.abs(top - window.scrollY) < 1) return fill(target.id)
+        pinned = target.id
+        fill(target.id)
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' })
+        history.replaceState(null, '', `#${target.id}`)
+      })
+    }
+
+    fill(current())
+  }
+</script>
+
 <style>
+  /* SIDE: the script reads --banner-h too; a section at the banner's edge puts its title halfway down the mark. */
+  /* GOTCHA: --frame-w is vw-based, so it carries a scrollbar's width of error when the viewport is narrower than the frame. */
+  /* WHY: --frame-edge is measured with %, so fixed children land exactly on the frame's inner edge. */
+  /* INV: --nav-col is the frame's left share, kept free for the menu. */
+  :global(body) {
+    --banner-h: 50px;
+    --mark-inset: 50px;
+    --nav-col: 0.13;
+    --mark-ratio: 0.6;
+    --frame-w: calc(min(100vw, var(--container)) - 2 * var(--gutter));
+    --frame-edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+    --mark-size: calc(var(--frame-w) * var(--mark-ratio));
+  }
+
+  /* INV: the banner keeps the full frame, so the wordmark sits over the menu column. */
+  .sec > .wrap {
+    padding-left: calc(var(--gutter) + var(--frame-w) * var(--nav-col));
+  }
+
+  /* INV: below 1100px the menu is withdrawn and the content takes the full frame. */
+  @media (max-width: 1100px) {
+    :global(body) {
+      --nav-col: 0;
+    }
+
+    /* WHY: nav. outranks the later .sections rule. */
+    nav.sections {
+      display: none;
+    }
+  }
+
+  /* WHY: z-index 4 clears an expanded still (3). */
+  :global(.site-header) {
+    position: fixed;
+    z-index: 4;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--banner-h);
+  }
+
+  :global(.site-header .wrap) {
+    height: 100%;
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  :global(main) {
+    padding-top: var(--banner-h);
+  }
+
+  /* INV: the fixed mark difference-blends, so content scrolling under it reads inverted. */
+  /* MUST: the mark never takes a click meant for a link beneath it. */
+  .mark {
+    position: fixed;
+    z-index: 1;
+    mix-blend-mode: difference;
+    pointer-events: none;
+    transition: opacity 0.15s ease, color 0.15s ease;
+    top: var(--mark-inset);
+    right: var(--frame-edge);
+    width: var(--mark-size);
+    height: var(--mark-size);
+    color: var(--wordmark);
+  }
+
+  /* WHY: registered, so a change of the menu's ink cross-fades rather than jumps. */
+  @property --menu-ink {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+  }
+
+  /* INV: each word's letters are a two-stop gradient clipped to the text; sliding it left fills the word left to right. */
+  .sections {
+    --menu-ink: var(--menu-green);
+    position: fixed;
+    z-index: 1;
+    /* WHY: a Doto capital's top sits half-leading + (ascent - cap height) below its line box, so the menu starts there, one cap tall. */
+    top: calc(var(--banner-h) + var(--word-size) * ((var(--word-leading) - var(--doto-ascent) - var(--doto-descent)) / 2 + var(--doto-ascent) - var(--doto-cap)));
+    height: calc(var(--word-size) * var(--doto-cap));
+    left: var(--frame-edge);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    /* WHY: each word's box is its own width, so the fill spans that word and not the widest one. */
+    align-items: flex-start;
+    mix-blend-mode: difference;
+    transition: --menu-ink 0.15s ease;
+  }
+
+  /* WHY: white reads true over Rayleigh only with the blend dropped. */
+  .sections.over-rayleigh {
+    --menu-ink: var(--mark-over-rayleigh);
+    mix-blend-mode: normal;
+  }
+
+  .sections a {
+    font-family: Doto, monospace;
+    font-weight: 700;
+    /* WHY: Doto draws 0.074em dots on a 0.1em pitch, so 27px makes ~2px dots that render crisply at 1x. */
+    font-size: 27px;
+    /* WHY: a line box of one cap height makes each word's box its capitals, so space-between spreads them edge to edge. */
+    line-height: var(--doto-cap);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: transparent;
+    background-image: linear-gradient(90deg,
+      var(--menu-ink) 50%,
+      color-mix(in srgb, var(--menu-ink) 35%, transparent) 50%);
+    background-size: 200% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    transition: background-position 0.4s ease;
+  }
+
+  .sections a:hover,
+  .sections a.active {
+    background-position: 0 0;
+  }
+
+  .sections a:focus-visible {
+    outline: 2px solid var(--menu-ink);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sections,
+    .sections a {
+      transition: none;
+    }
+  }
+
+  /* INV: a short section still gives its content a viewport's height below the pinned title. */
+  .body {
+    min-height: calc(100vh - var(--banner-h) - var(--word-size) * var(--word-leading) - 2rem);
+  }
+
+  /* WHY: the kicker scrolls away above the title, so the gap it kept moves to its own margin and the pinned title starts at the word's top. */
+  .sec .kicker {
+    margin-bottom: calc(var(--word-size) * 0.2);
+  }
+
+  .head .word {
+    margin-top: 0;
+  }
+
+  /* WHY: z-index 0 keeps the pinned title under the mark, so the mark still blends over it. */
+  .head {
+    position: sticky;
+    z-index: 0;
+    top: var(--banner-h);
+  }
+
+  /* WHY: z-index -1 keeps the band behind the title's own text inside .head's stacking context. */
+  .head::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--band-h);
+    background: var(--bg-deep);
+    transition: height 0.25s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .head::before {
+      transition: none;
+    }
+  }
+
+  /* WHY: a section scrolled to sits under the banner, so the banner's height comes off its padding; the first is placed by the hero. */
+  .sec:not(.s-graphite) {
+    padding-top: calc(var(--mark-inset) + var(--mark-size) / 2 - var(--banner-h));
+  }
+
+  /* WHY: faded once the page leaves the top, so text scrolling under the mark stays readable. */
+  .mark.scrolled {
+    opacity: 0.15;
+  }
+
+  /* WHY: --wordmark differenced against Rayleigh's blue lands near that blue; white inverts to a warm tan instead. */
+  .mark.over-rayleigh {
+    color: var(--mark-over-rayleigh);
+  }
+
   .hero {
     margin: 0 0 6rem;
   }
@@ -148,23 +583,101 @@ const proof = [
     margin: 0;
   }
 
-  .ln img {
-    display: block;
-    width: auto;
-    max-width: 100%;
-    height: auto;
-    margin-top: 1rem;
-    border: 1px solid var(--border);
-    background: var(--bg-panel);
+  /* MUST: a size container, because Thumb.astro's expanded state resolves 100cqi against it. */
+  .ln {
+    container-type: inline-size;
   }
 
   figure.ln {
     margin: 0;
   }
 
-  figure.ln img {
+  .row > :global(.flow) {
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+  }
+
+  /* WHY: z-index 2 lifts the Land controls above .mark, as the stills are, so they are never blended. */
+  .stage-btn {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6em;
     width: 100%;
-    margin-top: 0;
+    padding: 0.7em 1em;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-panel);
+    color: var(--text);
+    font-size: clamp(1rem, 2.35vw, 1.5rem);
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .stage-btn svg {
+    width: 0.8em;
+    height: 0.8em;
+    fill: currentColor;
+    flex: none;
+  }
+
+  .stage-btn.tone-review {
+    border-color: var(--status-review);
+    background: color-mix(in srgb, var(--status-review) 18%, var(--bg-panel));
+    color: var(--status-review);
+  }
+
+  .stage-btn.tone-done {
+    color: var(--text-muted);
+    opacity: 0.7;
+  }
+
+  /* WHY: each thumbnail sits at the column's left edge, so an expanded still grows rightward from it. */
+  .stills {
+    display: grid;
+    gap: 1rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .still {
+    display: grid;
+    grid-template-columns: 128px 1fr;
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .still :global(.thumb) {
+    margin: 0;
+  }
+
+  .still-cap {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+
+  /* INV: stands in for a still not yet in public/media until the next build finds the file. */
+  .pending {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 128px;
+    height: 128px;
+    margin: 1rem 0 0;
+    padding: 0.5rem;
+    border: 1px dashed var(--border);
+    color: var(--text-muted);
+    font: 400 0.7rem/1.3 'IBM Plex Mono', monospace;
+    overflow-wrap: anywhere;
+  }
+
+  .still .pending {
+    margin: 0;
   }
 
   figcaption {
