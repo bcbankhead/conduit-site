@@ -1,5 +1,8 @@
 ---
-// MUST: colours come only from styles/theme.css; fonts are self-hosted, so no page requests a third-party font host.
+// MUST: colours come only from styles/theme.css.
+// MUST: fonts are self-hosted, so no page requests a third-party font host.
+import { HOME_EDGE_THEMES } from '../themeTokens.js'
+import { isCurrentNav } from '../siteNav.js'
 import '@fontsource/doto/latin-700.css'
 import '@fontsource/archivo/latin-300.css'
 import '@fontsource/archivo/latin-400.css'
@@ -11,13 +14,12 @@ import '../styles/global.css'
 interface Props {
   title: string
   description?: string
-  /** The home page: full-bleed themed sections, with header and footer taking the first and last section's theme. */
+  /** INV: true only on the home page, whose full-bleed sections carry their own wrap and theme. */
   home?: boolean
 }
 
 const { title, description = 'Conduit — a desktop workspace for running Claude Code sessions against tickets.', home = false } = Astro.props
 const pageTitle = title === 'Conduit' ? title : `${title} — Conduit`
-const here = Astro.url.pathname.replace(/\/$/, '')
 const nav = [
   { href: '/docs', label: 'Docs' },
   { href: '/download', label: 'Download' },
@@ -35,12 +37,12 @@ const nav = [
     <title>{pageTitle}</title>
   </head>
   <body>
-    <header class:list={['site-header', { 's-graphite': home }]}>
+    <header class:list={['site-header', { [`s-${HOME_EDGE_THEMES.header}`]: home }]}>
       <div class="wrap">
         <a class="wordmark" href="/">Conduit</a>
         <nav aria-label="Site">
           {nav.map((n) => (
-            <a href={n.href} aria-current={here === n.href || here.startsWith(`${n.href}/`) ? 'page' : undefined}>{n.label}</a>
+            <a href={n.href} aria-current={isCurrentNav(Astro.url.pathname, n.href) ? 'page' : undefined}>{n.label}</a>
           ))}
         </nav>
       </div>
@@ -54,7 +56,7 @@ const nav = [
         <slot />
       </main>
     )}
-    <footer class:list={['site-footer', { 's-rayleigh': home }]}>
+    <footer class:list={['site-footer', { [`s-${HOME_EDGE_THEMES.footer}`]: home }]}>
       <div class="wrap">
         <span>© {new Date().getFullYear()} Conduit</span>
         <a href="/privacy">Privacy</a>

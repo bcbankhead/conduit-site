@@ -1,4 +1,5 @@
-// INV: site CSS reads only the custom properties this module emits; a missing token throws, so the build fails.
+// INV: site CSS reads only the custom properties this module emits, plus --line, which global.css derives from --text.
+// INV: a missing token throws, so the build fails.
 // WHY: theme files are site-owned copies under themes/, because the site builds without the conduit repo.
 
 /**
@@ -22,6 +23,17 @@ export const SITE_THEME_FILES = Object.freeze({
  * MUST: both name a key of SITE_THEME_FILES.
  */
 export const SITE_INNER_THEMES = Object.freeze({ dark: 'graphite', light: 'alabaster' })
+
+const sectionNames = Object.keys(SITE_THEME_FILES)
+
+/**
+ * INV: the home header and footer take the first and last section's theme.
+ * @type {Readonly<{ header: string, footer: string }>}
+ */
+export const HOME_EDGE_THEMES = Object.freeze({
+  header: sectionNames[0],
+  footer: sectionNames[sectionNames.length - 1],
+})
 
 /**
  * A parsed site theme file, `{ mode?, colors: { <token>: <string> } }`, validated.

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { SITE_TOKENS, SITE_THEME_FILES, SITE_INNER_THEMES, siteTheme, themeToCss, siteThemeCss } from './themeTokens.js'
+import { SITE_TOKENS, SITE_THEME_FILES, SITE_INNER_THEMES, HOME_EDGE_THEMES, siteTheme, themeToCss, siteThemeCss } from './themeTokens.js'
 
 /** @param {string} file */
 const theme = (file) => siteTheme(JSON.parse(readFileSync(
@@ -138,12 +138,25 @@ describe('website theme derivation', () => {
     }
   })
 
+  it('home header and footer take the themes of the home page\'s first and last sections', () => {
+    expect(HOME_EDGE_THEMES).toEqual({ header: SECTIONS[0], footer: SECTIONS[SECTIONS.length - 1] })
+    const index = readFileSync(fileURLToPath(new URL('./pages/index.astro', import.meta.url)), 'utf8')
+    const order = [...index.matchAll(/<section class="sec s-([a-z]+)"/g)].map((m) => m[1])
+    expect(order).toEqual(SECTIONS)
+    expect(index).toMatch(/<Base\b[^>]*\bhome\b/)
+    const base = readFileSync(fileURLToPath(new URL('./layouts/Base.astro', import.meta.url)), 'utf8')
+    expect(base).toContain('[`s-${HOME_EDGE_THEMES.header}`]: home')
+    expect(base).toContain('[`s-${HOME_EDGE_THEMES.footer}`]: home')
+  })
+
   it('no site stylesheet or component style carries a literal colour', () => {
     const src = fileURLToPath(new URL('.', import.meta.url))
     /** @param {string} dir @returns {string[]} */
     const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? walk(join(dir, e.name)) : /\.(css|astro)$/.test(e.name) && e.name !== 'theme.css' ? [join(dir, e.name)] : [])
-    const LITERAL = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black)\b/i
+    const LITERAL = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black)\b(?!-)/i
+    expect(LITERAL.test('white-space: nowrap')).toBe(false)
+    expect(LITERAL.test('color: white;')).toBe(true)
     const hits = walk(src).filter((file) => {
       const text = readFileSync(file, 'utf8')
       const styles = file.endsWith('.css') ? [text] : [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])

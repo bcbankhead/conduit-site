@@ -14,6 +14,7 @@
   },
   "include": [
     "src/themeTokens.js",
+    "src/siteNav.js",
     "src/lib/latestRelease.js",
     "scripts/publicText.mjs",
     "scripts/commandReference.mjs",
