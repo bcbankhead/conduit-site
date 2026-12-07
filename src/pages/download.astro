@@ -1,0 +1,136 @@
+---
+// ARC-0973.2 — the Windows installer's download page. The release is read
+// client side from /releases/latest.json, which the release workflow writes,
+// so a release never needs a site redeploy. The manifest is rendered only
+// through parseManifest: anything it refuses shows the unavailable state, never
+// a partial release. Colours come only from theme.css's custom properties.
+import Base from '../layouts/Base.astro'
+---
+<Base title="Download" description="Download the Conduit installer for Windows.">
+  <h1>Download Conduit</h1>
+  <p class="lede">The installer for Windows 10 and 11, 64-bit.</p>
+
+  <section class="release" aria-live="polite">
+    <p data-show="loading">Looking up the latest release…</p>
+
+    <div data-show="ready" hidden>
+      <p>
+        <a class="download-button" data-field="link" href="#">Download Conduit <span data-field="version"></span></a>
+      </p>
+      <dl class="facts">
+        <dt>Version</dt>
+        <dd data-field="version"></dd>
+        <dt>Size</dt>
+        <dd data-field="size"></dd>
+        <dt>Published</dt>
+        <dd data-field="published"></dd>
+        <dt>SHA-256</dt>
+        <dd><code class="checksum" data-field="sha256"></code></dd>
+      </dl>
+      <p class="hint">
+        To check the download, run <code>Get-FileHash .\<span data-field="file"></span></code> in PowerShell
+        and compare its hash with the SHA-256 above. PowerShell prints it in capitals; the letters are the same.
+      </p>
+    </div>
+
+    <p class="notice" data-show="unavailable" hidden>
+      The latest release could not be read right now. Try again in a few minutes.
+      <span class="hint" data-field="reason"></span>
+    </p>
+
+    <noscript>
+      <style is:inline>[data-show="loading"] { display: none; }</style>
+      <p class="notice">This page reads the latest release with JavaScript. With it turned off, open <a href="/releases/latest.json"><code>/releases/latest.json</code></a>: its <code>file</code> is the installer's name under <code>/releases/</code>, beside its <code>sha256</code>.</p>
+    </noscript>
+  </section>
+
+  <h2>Windows SmartScreen</h2>
+  <p class="notice">
+    The installer is not yet code-signed, so Windows shows <strong>“Windows protected your PC”</strong> when it starts.
+    Choose <strong>More info</strong>, then <strong>Run anyway</strong>. Check the SHA-256 above first if you want to be sure the file is the one published here.
+  </p>
+
+  <h2>Licence</h2>
+  <p>
+    By downloading Conduit you accept its <a href="/terms">terms of use</a>, a placeholder pending how Conduit is offered.
+  </p>
+</Base>
+
+<script>
+  import { lookupRelease, formatSize, downloadPath } from '../lib/latestRelease.js'
+
+  const section = /** @type {HTMLElement} */ (document.querySelector('.release'))
+
+  /** @param {'loading' | 'ready' | 'unavailable'} state */
+  function show(state) {
+    for (const el of section.querySelectorAll('[data-show]')) {
+      ;(/** @type {HTMLElement} */ (el)).hidden = el.getAttribute('data-show') !== state
+    }
+  }
+
+  /** @param {string} name @param {string} text */
+  function fill(name, text) {
+    for (const el of section.querySelectorAll(`[data-field="${name}"]`)) el.textContent = text
+  }
+
+  /** @param {string} reason */
+  function unavailable(reason) {
+    fill('reason', `(${reason})`)
+    show('unavailable')
+  }
+
+  async function load() {
+    const lookup = await lookupRelease((path, init) => fetch(path, init))
+    if (lookup.state === 'unavailable') return unavailable(lookup.reason)
+    const { release } = lookup
+
+    fill('version', release.version)
+    fill('size', formatSize(release.size))
+    fill('published', new Date(release.publishedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))
+    fill('sha256', release.sha256)
+    fill('file', release.file)
+    const link = /** @type {HTMLAnchorElement} */ (section.querySelector('[data-field="link"]'))
+    link.href = downloadPath(release)
+    link.setAttribute('download', release.file)
+    show('ready')
+  }
+
+  load()
+</script>
+
+<style>
+  .facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+  }
+
+  .facts dt {
+    color: var(--text-muted);
+  }
+
+  .facts dd {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .checksum {
+    overflow-wrap: anywhere;
+  }
+
+  .download-button {
+    display: inline-block;
+    padding: 0.75rem 1.25rem;
+    border: 1px solid var(--accent);
+    border-radius: 0.375rem;
+    background: var(--bg-panel);
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .hint {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+</style>

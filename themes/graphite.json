@@ -1,0 +1,13 @@
+{
+  "mode": "dark",
+  "colors": {
+    "bg-deep": "#21252b",
+    "bg-panel": "#282c34",
+    "border": "#3e4451",
+    "text": "#cccccc",
+    "text-muted": "#858585",
+    "accent": "#007acc",
+    "link-color": "#46c2f0",
+    "wordmark": "#85d4f2"
+  }
+}

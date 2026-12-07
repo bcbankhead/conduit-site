@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro'
+// The same list Docs.astro's sidebar renders.
+import { docPages } from '../../docPages.js'
+
+const pages = docPages()
+---
+<Base title="Documentation" description="How Conduit works: the Docket, tickets, worktrees, Conductor and guidance vectors.">
+  <h1>Documentation</h1>
+  <p class="lede">What Conduit is made of, and how the pieces fit together. Start with Getting started, then read in any order.</p>
+  <ul class="doc-list">
+    {pages.map((p) => (
+      <li>
+        <a href={p.href}>{p.title}</a>
+        <p>{p.description}</p>
+      </li>
+    ))}
+  </ul>
+</Base>
+
+<style>
+  .doc-list {
+    list-style: none;
+    padding: 0;
+  }
+
+  .doc-list li {
+    padding: 1rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .doc-list a {
+    font-weight: 600;
+    font-size: 1.125rem;
+  }
+
+  .doc-list p {
+    margin: 0.25rem 0 0;
+    color: var(--text-muted);
+  }
+</style>

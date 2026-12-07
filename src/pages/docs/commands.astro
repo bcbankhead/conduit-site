@@ -1,0 +1,34 @@
+---
+// ARC-0973.5 — the command reference, generated at build time from the
+// allowlisted command files' Summary lines. A loader that throws fails the
+// build. Summaries render inline code spans; everything else is escaped text.
+import Base from '../../layouts/Base.astro'
+import { loadCommandReference } from '../../../scripts/loadCommandReference.mjs'
+import { COMMANDS_DIR } from '../../../scripts/contentPaths.mjs'
+import { summarySegments } from '../../../scripts/commandReference.mjs'
+
+const commands = loadCommandReference(COMMANDS_DIR, process.env)
+---
+<Base title="Commands" description="Every command Conduit's sessions accept, with what each one does.">
+  <h1>Commands</h1>
+  <p class="lede">Type any of these in a Conduit session, with a leading slash. Most are also started for you by Conduit's own buttons.</p>
+
+  <dl class="command-list">
+    {commands.map((c) => (
+      <>
+        <dt id={c.name}><code>/{c.name}</code></dt>
+        <dd>{summarySegments(c.summary).map((s) => (s.code ? <code>{s.text}</code> : s.text))}</dd>
+      </>
+    ))}
+  </dl>
+</Base>
+
+<style>
+  .command-list dt {
+    margin-top: 1.25rem;
+    font-weight: 600;
+  }
+  .command-list dd {
+    margin: 0.25rem 0 0;
+  }
+</style>

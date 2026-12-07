@@ -1,0 +1,58 @@
+# Builds the site and publishes it to the site bucket behind CloudFront.
+# AWS access is the OIDC deploy role; no AWS key is stored in GitHub.
+# MUST: repository variables WEBSITE_BUCKET, WEBSITE_DISTRIBUTION_ID, WEBSITE_DEPLOY_ROLE_ARN, WEBSITE_REGION and secret SITE_DENY_TERMS are set.
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SITE_BUCKET: ${{ vars.WEBSITE_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.WEBSITE_DISTRIBUTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      # MUST: SITE_DENY_TERMS is set; unset under CI fails the build (scripts/publicText.mjs).
+      - name: Build
+        env:
+          SITE_DENY_TERMS: ${{ secrets.SITE_DENY_TERMS }}
+        run: npm run build
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.WEBSITE_DEPLOY_ROLE_ARN }}
+          # GOTCHA: the account denies S3 calls signed for any region but the stack's own.
+          aws-region: ${{ vars.WEBSITE_REGION }}
+
+      # WHY: _astro/ is spared by the prune, because edge-cached HTML still names the previous hashed files until invalidation completes.
+      - name: Publish
+        run: |
+          aws s3 sync dist "s3://${SITE_BUCKET}/site/"
+          aws s3 sync dist "s3://${SITE_BUCKET}/site/" --delete --exclude "_astro/*"
+
+      - name: Invalidate
+        run: aws cloudfront create-invalidation --distribution-id "${DISTRIBUTION_ID}" --paths "/*"

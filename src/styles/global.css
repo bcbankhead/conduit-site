@@ -1,0 +1,84 @@
+/* ARC-0973.1 — site layout. Every colour is a custom property from
+   theme.css, which is generated from arc_system/config/themes; no literal
+   colour belongs in this file. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Dark is theme.css's default palette; native UI chrome follows it. */
+  color-scheme: dark light;
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.6;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-deep);
+}
+
+a {
+  color: var(--link-color);
+}
+
+.site-header,
+.site-footer {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem max(1rem, calc((100vw - 48rem) / 2));
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 1rem;
+  margin-left: auto;
+}
+
+.wordmark {
+  color: var(--wordmark);
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+main {
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+}
+
+.lede {
+  color: var(--text-muted);
+  font-size: 1.125rem;
+}
+
+.notice {
+  border-left: 3px solid var(--accent);
+  padding: 0.5rem 1rem;
+  background: var(--bg-panel);
+}

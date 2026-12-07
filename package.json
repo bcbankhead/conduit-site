@@ -1,0 +1,21 @@
+{
+  "name": "conduit-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "theme": "node scripts/gen-theme.mjs",
+    "sync": "node scripts/sync-conduit.mjs",
+    "dev": "npm run theme && astro dev",
+    "build": "npm run theme && astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "astro": "7.4.2"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  }
+}
