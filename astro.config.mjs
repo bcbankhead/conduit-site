@@ -1,11 +1,9 @@
-// Static output for GitHub Pages. Until a custom domain is attached, the project
-// is served at bcbankhead.github.io/conduit-site, so `base` carries that path.
-// When buildwithconduit.dev is attached, set site to it and base to '/'.
+// Static output for GitHub Pages, served from the custom domain at the root.
 import { defineConfig } from 'astro/config'
 
 export default defineConfig({
-  site: 'https://bcbankhead.github.io',
-  base: '/conduit-site',
+  site: 'https://buildwithconduit.dev',
+  base: '/',
   output: 'static',
   trailingSlash: 'ignore',
   build: { format: 'directory' },
