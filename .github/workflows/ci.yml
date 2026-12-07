@@ -1,0 +1,44 @@
+# Checks every pull request and every push to main: lint, typecheck, test, then a guarded build.
+# The job name `check` is stable so a ruleset can require `CI / check` once the plan allows it.
+# MUST: secret SITE_DENY_TERMS is set; unset under CI fails the build (scripts/publicText.mjs).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        env:
+          SITE_DENY_TERMS: ${{ secrets.SITE_DENY_TERMS }}
+        run: npm run build
