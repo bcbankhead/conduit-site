@@ -1,0 +1,68 @@
+/* Colour tokens. Light by default, dark when the system asks for it. Each .s-* class is a section's theme. */
+:root {
+  --bg-deep: #21252b;
+  --bg-panel: #282c34;
+  --border: #3e4451;
+  --text: #cccccc;
+  --text-muted: #858585;
+  --accent: #007acc;
+  --link-color: #46c2f0;
+  --wordmark: #85d4f2;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg-deep: #F7F7F7;
+    --bg-panel: #F7F7F7;
+    --border: #545454;
+    --text: #444444;
+    --text-muted: #747474;
+    --accent: #0055cc;
+    --link-color: #468df0;
+    --wordmark: #85d4f2;
+  }
+}
+
+.s-graphite {
+  --bg-deep: #21252b;
+  --bg-panel: #282c34;
+  --border: #3e4451;
+  --text: #cccccc;
+  --text-muted: #858585;
+  --accent: #007acc;
+  --link-color: #46c2f0;
+  --wordmark: #85d4f2;
+}
+
+.s-silica {
+  --bg-deep: #dbdad7;
+  --bg-panel: #dbdad7;
+  --border: #545454;
+  --text: #2a2b2b;
+  --text-muted: #545454;
+  --accent: #0055cc;
+  --link-color: #468df0;
+  --wordmark: #85d4f2;
+}
+
+.s-alabaster {
+  --bg-deep: #F7F7F7;
+  --bg-panel: #F7F7F7;
+  --border: #545454;
+  --text: #444444;
+  --text-muted: #747474;
+  --accent: #0055cc;
+  --link-color: #468df0;
+  --wordmark: #85d4f2;
+}
+
+.s-rayleigh {
+  --bg-deep: #406795;
+  --bg-panel: #4c749c;
+  --border: #bdcdde;
+  --text: #f7f9fc;
+  --text-muted: #eef2f6;
+  --accent: #ffd66b;
+  --link-color: #bbe4ee;
+  --wordmark: #92d5e4;
+}

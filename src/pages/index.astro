@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro'
 
+const base = (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/')
+
 // The four stills of the proof section: one ticket, captured at each stop.
 const proof = [
   { stage: 'Plan', image: '/media/proof-plan.png', text: 'The ticket is filed and reads To Do. Build Plan opens a session that writes its plan and acceptance checklist, and you accept them.' },
@@ -16,8 +18,7 @@ const proof = [
         <h1>Run many Claude Code sessions without losing track of any of them.</h1>
         <p class="hero-lede">Conduit is a desktop app that gives every piece of work its own ticket, its own terminal tab and its own copy of the code, and shows what every session is doing in one place.</p>
         <p class="actions">
-          <a class="button primary" href="/download">Download Conduit</a>
-          <a class="button" href="/docs">Read the docs</a>
+          <a class="button primary" href={`${base}download`}>Download Conduit</a>
         </p>
       </div>
 
@@ -36,14 +37,14 @@ const proof = [
           <h3 class="lab">The Docket, with live status</h3>
           <div class="ln">
             <p>The Docket is the panel that lists your tickets. Each session updates its own ticket’s status through Conduit’s tools as it works — Active when it starts, Dev Done when the work is verified, Blocked with a reason when it cannot go on — and the Docket shows the change the moment it is made.</p>
-            <img src="/media/docket.png" alt="The Docket listing tickets, each with its current status" width="256" height="460" loading="lazy" decoding="async" />
+            <img src={`${base}media/docket.png`} alt="The Docket listing tickets, each with its current status" width="256" height="460" loading="lazy" decoding="async" />
           </div>
         </li>
         <li class="row">
           <h3 class="lab">Conductor, for work too big for one session</h3>
           <div class="ln">
             <p>Split a large piece of work into subtasks and Conductor runs the whole tree in four phases: <strong>Analyze</strong> checks every claim the tickets make against the code, <strong>Dive</strong> asks you every open question, <strong>Plan</strong> writes a plan for each subtask, and <strong>Orchestrate</strong> launches each one in its own worktree and lands it when it is reviewed.</p>
-            <img src="/media/conductor.png" alt="A parent ticket on the Docket, its Begin control ready to start a Conductor run" width="720" height="400" loading="lazy" decoding="async" />
+            <img src={`${base}media/conductor.png`} alt="A parent ticket on the Docket, its Begin control ready to start a Conductor run" width="720" height="400" loading="lazy" decoding="async" />
           </div>
         </li>
       </ul>
@@ -108,7 +109,7 @@ const proof = [
           <li class="row">
             <h3 class="lab">{p.stage}</h3>
             <figure class="ln">
-              <img src={p.image} alt={`The ticket at its ${p.stage} stop in Conduit`} width="720" height="400" loading="lazy" decoding="async" />
+              <img src={base + p.image.slice(1)} alt={`The ticket at its ${p.stage} stop in Conduit`} width="720" height="400" loading="lazy" decoding="async" />
               <figcaption>{p.text}</figcaption>
             </figure>
           </li>
@@ -118,8 +119,7 @@ const proof = [
           <div class="ln">
             <p>Conduit runs on your machine and works with the Claude Code you already use.</p>
             <p class="actions">
-              <a class="button primary" href="/download">Download Conduit</a>
-              <a class="button" href="/docs/getting-started">Getting started</a>
+              <a class="button primary" href={`${base}download`}>Download Conduit</a>
             </p>
           </div>
         </li>

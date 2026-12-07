@@ -1,132 +1,55 @@
 ---
-// ARC-0973.2 — the Windows installer's download page. The release is read
-// client side from /releases/latest.json, which the release workflow writes,
-// so a release never needs a site redeploy. The manifest is rendered only
-// through parseManifest: anything it refuses shows the unavailable state, never
-// a partial release. Colours come only from theme.css's custom properties.
+// The installers are GitHub Release assets on this repository. The file names below are
+// stable, so each link always resolves to the latest release. Upload each build under these names.
 import Base from '../layouts/Base.astro'
+
+const base = (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/')
+const releases = 'https://github.com/bcbankhead/conduit-site/releases/latest/download'
+const downloads = [
+  { os: 'Windows', detail: 'Windows 10 and 11, 64-bit', file: 'Conduit-Setup.exe', href: `${releases}/Conduit-Setup.exe` },
+  { os: 'macOS', detail: '', file: 'Conduit.dmg', href: `${releases}/Conduit.dmg` },
+]
 ---
-<Base title="Download" description="Download the Conduit installer for Windows.">
+<Base title="Download" description="Download Conduit for Windows or macOS.">
   <h1>Download Conduit</h1>
-  <p class="lede">The installer for Windows 10 and 11, 64-bit.</p>
+  <p class="lede">Choose your system. The installer is the latest published release.</p>
 
-  <section class="release" aria-live="polite">
-    <p data-show="loading">Looking up the latest release…</p>
+  <ul class="downloads">
+    {downloads.map((d) => (
+      <li>
+        <a class="download-button" href={d.href} download={d.file}>Download for {d.os}</a>
+        {d.detail && <span class="muted">{d.detail}</span>}
+      </li>
+    ))}
+  </ul>
 
-    <div data-show="ready" hidden>
-      <dl class="rows">
-        <div class="row">
-          <dt class="lab">Windows</dt>
-          <dd class="ln">
-            <a class="download-button" data-field="link" href="#">Download Conduit <span data-field="version"></span></a>
-            <span class="muted"><span data-field="file"></span> · <span data-field="size"></span></span>
-          </dd>
-        </div>
-        <div class="row">
-          <dt class="lab">Version</dt>
-          <dd class="ln" data-field="version"></dd>
-        </div>
-        <div class="row">
-          <dt class="lab">Published</dt>
-          <dd class="ln" data-field="published"></dd>
-        </div>
-        <div class="row">
-          <dt class="lab">SHA-256</dt>
-          <dd class="ln"><code class="checksum" data-field="sha256"></code></dd>
-        </div>
-      </dl>
-      <p class="hint">
-        To check the download, run <code>Get-FileHash .\<span data-field="file"></span></code> in PowerShell
-        and compare its hash with the SHA-256 above. PowerShell prints it in capitals; the letters are the same.
-      </p>
-    </div>
-
-    <p class="notice" data-show="unavailable" hidden>
-      The latest release could not be read right now. Try again in a few minutes.
-      <span class="hint" data-field="reason"></span>
-    </p>
-
-    <noscript>
-      <style is:inline>[data-show="loading"] { display: none; }</style>
-      <p class="notice">This page reads the latest release with JavaScript. With it turned off, open <a href="/releases/latest.json"><code>/releases/latest.json</code></a>: its <code>file</code> is the installer's name under <code>/releases/</code>, beside its <code>sha256</code>.</p>
-    </noscript>
-  </section>
-
-  <h2>Windows SmartScreen</h2>
+  <h2>Before you install</h2>
   <p class="notice">
-    The installer is not yet code-signed, so Windows shows <strong>“Windows protected your PC”</strong> when it starts.
-    Choose <strong>More info</strong>, then <strong>Run anyway</strong>. Check the SHA-256 above first if you want to be sure the file is the one published here.
+    Conduit needs Claude Code already installed and signed in. Installers are not yet code-signed, so Windows and macOS
+    show a warning the first time you open them. Choose <strong>More info</strong> then <strong>Run anyway</strong> on Windows,
+    or open the app from the right-click menu on macOS.
   </p>
 
   <h2>Licence</h2>
-  <p>
-    By downloading Conduit you accept its <a href="/terms">terms of use</a>, a placeholder pending how Conduit is offered.
-  </p>
+  <p>By downloading Conduit you accept its <a href={`${base}terms`}>terms of use</a>, a placeholder pending how Conduit is offered.</p>
 </Base>
 
-<script>
-  import { lookupRelease, formatSize, downloadPath } from '../lib/latestRelease.js'
-
-  const section = /** @type {HTMLElement} */ (document.querySelector('.release'))
-
-  /** @param {'loading' | 'ready' | 'unavailable'} state */
-  function show(state) {
-    for (const el of section.querySelectorAll('[data-show]')) {
-      ;(/** @type {HTMLElement} */ (el)).hidden = el.getAttribute('data-show') !== state
-    }
-  }
-
-  /** @param {string} name @param {string} text */
-  function fill(name, text) {
-    for (const el of section.querySelectorAll(`[data-field="${name}"]`)) el.textContent = text
-  }
-
-  /** @param {string} reason */
-  function unavailable(reason) {
-    fill('reason', `(${reason})`)
-    show('unavailable')
-  }
-
-  async function load() {
-    const lookup = await lookupRelease((path, init) => fetch(path, init))
-    if (lookup.state === 'unavailable') return unavailable(lookup.reason)
-    const { release } = lookup
-
-    fill('version', release.version)
-    fill('size', formatSize(release.size))
-    fill('published', new Date(release.publishedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))
-    fill('sha256', release.sha256)
-    fill('file', release.file)
-    const link = /** @type {HTMLAnchorElement} */ (section.querySelector('[data-field="link"]'))
-    link.href = downloadPath(release)
-    link.setAttribute('download', release.file)
-    show('ready')
-  }
-
-  load()
-</script>
-
 <style>
-  .release {
-    margin-top: 2.5rem;
+  .downloads {
+    list-style: none;
+    padding: 0;
+    margin: 2.5rem 0;
+    display: grid;
+    gap: 1.25rem;
   }
 
-  .ln {
-    margin: 0;
-  }
-
-  .ln .muted {
-    display: block;
-    margin-top: 0.4rem;
-    font-size: 0.9rem;
-  }
-
-  .checksum {
-    overflow-wrap: anywhere;
-    font-size: 0.9rem;
+  .downloads li {
+    display: grid;
+    gap: 0.4rem;
   }
 
   .download-button {
+    justify-self: start;
     display: inline-block;
     padding: 0.6rem 1.1rem;
     border: 1px solid var(--accent);
@@ -136,8 +59,8 @@ import Base from '../layouts/Base.astro'
     text-decoration: none;
   }
 
-  .hint {
+  .muted {
     color: var(--text-muted);
-    font-size: 0.875rem;
+    font-size: 0.9rem;
   }
 </style>
