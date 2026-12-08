@@ -445,17 +445,18 @@ const sections = [
     if (!downward) return
     const b = banner()
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    // WHY: a line cut by the banner at rest is moved to a whole-line boundary, the nearer of hiding it or revealing it.
-    const cut = [...document.querySelectorAll('.sec .body p, .sec .body li, .sec .body h3')].find((el) => {
-      const r = el.getBoundingClientRect()
-      return r.top < b - 1 && r.bottom > b + 1
-    })
-    if (cut) {
-      const r = cut.getBoundingClientRect()
-      const hide = r.bottom - b
-      const reveal = b - r.top
-      const delta = hide <= reveal ? hide : -reveal
-      window.scrollTo({ top: window.scrollY + delta, behavior: reduce ? 'auto' : 'smooth' })
+    // WHY: a line cut by the banner at rest is moved to a whole-line boundary by hiding it, always forward. Revealing it would scroll the content back up.
+    // WHY: the cut is measured per text line, from the line boxes a Range reports, so a tall paragraph moves by one line only. Rows holding a picture or diagram are never text lines.
+    let lineCut = 0
+    for (const el of document.querySelectorAll('.sec .body p, .sec .body li, .sec .body h3')) {
+      if (el.querySelector('img, svg, figure, .thumb, .flowbox, .dk-card')) continue
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const line = [...range.getClientRects()].find((r) => r.top < b - 1 && r.bottom > b + 1)
+      if (line) { lineCut = line.bottom - b; break }
+    }
+    if (lineCut > 0) {
+      window.scrollTo({ top: window.scrollY + lineCut, behavior: reduce ? 'auto' : 'smooth' })
       return
     }
     for (const sec of snapSections) {
