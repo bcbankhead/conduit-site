@@ -16,17 +16,16 @@ const still = (name) => {
   return { src: `${base}media/${name}`, width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
 }
 
-// INV: one still per ticket state, in the order a ticket passes through them.
-const docketStills = [
-  { name: 'docket-active.png', alt: 'A ticket on the Docket reading Active, about a third complete', caption: 'Active, about a third of the way through. The session reports its progress as it goes, and its next step shows on the card.' },
-  { name: 'docket-blocked.png', alt: 'A ticket on the Docket reading Blocked, with its block reason', caption: 'Blocked, barely started. The session stopped and said why rather than guessing, in its own words, beside the controls to pick it back up.' },
-  { name: 'docket-onhold.png', alt: 'A ticket on the Docket reading On Hold, with what it waits on', caption: 'On Hold. Parked on purpose, with what it waits on and what resumes it.' },
-  { name: 'docket-devdone.png', alt: 'A ticket on the Docket reading Dev Done', caption: 'Dev Done. The session verified its work and landed it; the ticket waits for you to accept it.' },
-  { name: 'docket-complete.png', alt: 'A subtask on the Docket reading Complete, under its parent', caption: 'Complete. You accepted the work, and its parent counts it: one of three subtasks done.' },
-].map((d) => ({ ...d, image: still(d.name) }))
+// INV: one phase per ticket state, in the order a ticket passes through them. The card is drawn in CSS, so each phase is data.
+const docketPhases = [
+  { id: 'active', total: '2m', label: 'Active', glyph: 'play', elapsed: '1d', progress: 20, landed: false, caption: 'Active, about a fifth of the way through. The session reports its progress as it goes, and its next step shows on the card.' },
+  { id: 'blocked', total: '10m', label: 'Blocked', glyph: 'square', elapsed: '1d', progress: 40, landed: false, caption: 'Blocked, barely started. The session stopped and said why rather than guessing, in its own words, beside the controls to pick it back up.' },
+  { id: 'onhold', total: '15m', label: 'On Hold', glyph: 'pause', elapsed: '1d', progress: 60, landed: false, caption: 'On Hold. Parked on purpose, with what it waits on and what resumes it.' },
+  { id: 'devdone', total: '35m', label: 'Dev Done', glyph: 'play', elapsed: '1d', progress: 80, landed: true, caption: 'Dev Done. The session verified its work and landed it; the ticket waits for you to accept it.' },
+  { id: 'complete', total: '37m', label: 'Complete', glyph: 'play', elapsed: '1d', progress: 100, landed: true, caption: 'Complete. You accepted the work, and its parent counts it: one of three subtasks done.' },
+]
+const docketTitle = 'Session timer resets when the session goes idle, so the reading after a break is no longer trusted'
 
-const attention = { name: 'attention-gleam.png', alt: 'A terminal tab gleaming because its session is waiting for you' }
-const attentionStill = still(attention.name)
 
 const conductorFlow = {
   aria: 'Conductor runs a ticket tree: it analyzes, you answer its questions, it plans, it runs each subtask in its own worktree, and you accept the landed work.',
@@ -71,7 +70,7 @@ const sections = [
     {sections.map((s) => (
       <a href={`#${s.id}`} data-section={s.id}>{s.word}</a>
     ))}
-    <a class="download-arrow" href="#download" aria-label="Download">
+    <a class="download-arrow" href="#download" data-section="download" aria-label="Download">
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
         <path d="M3 3 L13 13 M5.5 13 H13 V5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
       </svg>
@@ -113,16 +112,42 @@ const sections = [
             <h3 class="lab">The Docket, with live status</h3>
             <div class="ln">
               <p>The Docket is the single panel that lists every ticket and its live status. Each session updates its own ticket as it works — Active when it starts, Blocked with a reason when it stops, Dev Done when the work is verified and landed. The board changes the moment the session reports it.</p>
-              <ul class="stills">
-                {docketStills.map((d) => (
-                  <li class="still">
-                    {d.image
-                      ? <Thumb src={d.image.src} alt={d.alt} width={d.image.width} height={d.image.height} />
-                      : <span class="pending">Screenshot pending <code>{d.name}</code></span>}
-                    <p class="still-cap">{d.caption}</p>
-                  </li>
-                ))}
-              </ul>
+              <div class="dk-demo">
+                <div class="dk-card" data-status="active" data-glyph={docketPhases[0].glyph} style={`--pct: ${docketPhases[0].progress}%`} role="img" aria-label="A ticket card on the Docket, showing its status">
+                  <div class="dk-header">
+                    <div class="dk-drag">
+                      <span class="dk-strip" aria-hidden="true"></span>
+                      <span class="dk-handle" aria-hidden="true">⠿</span>
+                    </div>
+                    <div class="dk-lines">
+                      <div class="dk-id-line"><span class="dk-id">DEMO-0002</span></div>
+                      <div class="dk-title-line"><span class="dk-title">{docketTitle}</span></div>
+                      <div class="dk-meta">
+                        <span class="dk-live" aria-hidden="true">
+                          <svg class="dk-glyph" viewBox="0 0 10 10" focusable="false">
+                            <path data-g="play" d="M2 1 L9 5 L2 9 Z" />
+                            <rect data-g="square" x="1.5" y="1.5" width="7" height="7" />
+                            <g data-g="pause"><rect x="2" y="1.5" width="2" height="7" /><rect x="6" y="1.5" width="2" height="7" /></g>
+                          </svg>
+                        </span>
+                        <span class="dk-elapsed">{docketPhases[0].elapsed}</span>
+                        <span class="dk-total">{docketPhases[0].total}</span>
+                        <span class="dk-landed" hidden={!docketPhases[0].landed}>Landed</span>
+                        <span class="dk-priority">High</span>
+                      </div>
+                    </div>
+                    <div class="dk-right">
+                      <button type="button" class="dk-star" aria-pressed="false" aria-label="Star this ticket" title="Star this ticket">★</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="dk-phases" role="group" aria-label="Ticket phase">
+                  {docketPhases.map((p, i) => (
+                    <button type="button" data-phase={p.id} aria-pressed={i === 0 ? 'true' : 'false'}>{p.label}</button>
+                  ))}
+                </div>
+                <p class="still-cap dk-caption" aria-live="polite">{docketPhases[0].caption}</p>
+              </div>
             </div>
           </li>
           <li class="row">
@@ -145,17 +170,47 @@ const sections = [
                 <li>Not a full IDE.</li>
                 <li>Not a cloud agent runner.</li>
                 <li>Not a replacement for Claude Code. It is the harness that keeps several Claude Code sessions organized, isolated and visible.</li>
-                <li>Does not send your repository or tickets anywhere except the Git remote you already use.</li>
               </ul>
+            </div>
+          </li>
+          <li class="row">
+            <h3 class="lab">Native tickets</h3>
+            <div class="ln">
+              <p>Internally facing issues generated by Conduit that can easily be converted to Jira or Linear tickets. Tickets are saved locally, and can optionally be uploaded to a repository of your choosing.</p>
             </div>
           </li>
           <li class="row">
             <h3 class="lab">Audio and visual cues</h3>
             <div class="ln">
               <p>When a session needs you, its tab gleams and Conduit plays an attention sound — unless that tab is the one you are already looking at. When a branch lands, a second sound confirms it. With Conduit in the background, the taskbar flashes, or the Dock icon bounces on macOS. Either sound can be switched off or replaced with your own.</p>
-              {attentionStill
-                ? <Thumb src={attentionStill.src} alt={attention.alt} width={attentionStill.width} height={attentionStill.height} />
-                : <span class="pending">Screenshot pending <code>{attention.name}</code></span>}
+              <div class="dk-demo dk-demo--gleam">
+                <div class="dk-card dk-card--gleam" data-status="active" data-glyph="play" style="--pct: 20%" role="img" aria-label="An active ticket on the Docket, gleaming because its session needs you">
+                  <div class="dk-header">
+                    <div class="dk-drag">
+                      <span class="dk-strip" aria-hidden="true"></span>
+                      <span class="dk-handle" aria-hidden="true">⠿</span>
+                    </div>
+                    <div class="dk-lines">
+                      <div class="dk-id-line"><span class="dk-id">DEMO-0002</span></div>
+                      <div class="dk-title-line"><span class="dk-title">{docketTitle}</span></div>
+                      <div class="dk-meta">
+                        <span class="dk-live" aria-hidden="true">
+                          <svg class="dk-glyph" viewBox="0 0 10 10" focusable="false">
+                            <path data-g="play" d="M2 1 L9 5 L2 9 Z" />
+                            <rect data-g="square" x="1.5" y="1.5" width="7" height="7" />
+                            <g data-g="pause"><rect x="2" y="1.5" width="2" height="7" /><rect x="6" y="1.5" width="2" height="7" /></g>
+                          </svg>
+                        </span>
+                        <span class="dk-elapsed">1d</span>
+                        <span class="dk-total">10m</span>
+                      </div>
+                    </div>
+                    <div class="dk-right">
+                      <button type="button" class="dk-star" aria-pressed="false" aria-label="Star this ticket" title="Star this ticket">★</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </li>
         </ul>
@@ -351,7 +406,7 @@ const sections = [
   const pins = [...document.querySelectorAll('.sec:not(#download)')].map((sec) => ({
     head: /** @type {HTMLElement | null} */ (sec.querySelector('.head')),
     rule: /** @type {HTMLElement | null} */ (sec.querySelector('.head .rule')),
-    lifted: /** @type {HTMLElement[]} */ ([...sec.querySelectorAll('.body .thumb img, .body .stage-btn, .body .flowbox')]),
+    lifted: /** @type {HTMLElement[]} */ ([...sec.querySelectorAll('.body .thumb img, .body .stage-btn, .body .flowbox, .body .dk-card')]),
   }))
 
   const pin = () => {
@@ -365,7 +420,9 @@ const sections = [
       head.classList.toggle('pinned', pinned)
       head.style.setProperty('--band-h', pinned ? `${band}px` : '0px')
       for (const el of lifted) {
-        const y = top + band - el.getBoundingClientRect().top
+        // GOTCHA: a zoomed element's clip is in its own unzoomed px, so the screen offset is divided by its zoom.
+        const zoom = parseFloat(getComputedStyle(el).zoom) || 1
+        const y = (top + band - el.getBoundingClientRect().top) / zoom
         el.style.clipPath = pinned && y > 0 ? `polygon(-100vw ${y}px, 200vw ${y}px, 200vw 100000px, -100vw 100000px)` : ''
       }
     }
@@ -387,10 +444,23 @@ const sections = [
   const snap = () => {
     if (!downward) return
     const b = banner()
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // WHY: a line cut by the banner at rest is moved to a whole-line boundary, the nearer of hiding it or revealing it.
+    const cut = [...document.querySelectorAll('.sec .body p, .sec .body li, .sec .body h3')].find((el) => {
+      const r = el.getBoundingClientRect()
+      return r.top < b - 1 && r.bottom > b + 1
+    })
+    if (cut) {
+      const r = cut.getBoundingClientRect()
+      const hide = r.bottom - b
+      const reveal = b - r.top
+      const delta = hide <= reveal ? hide : -reveal
+      window.scrollTo({ top: window.scrollY + delta, behavior: reduce ? 'auto' : 'smooth' })
+      return
+    }
     for (const sec of snapSections) {
       const t = sec.getBoundingClientRect().top
       if (t > b + 1 && t <= b + window.innerHeight * SNAP_ZONE) {
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         window.scrollTo({ top: window.scrollY + t - b, behavior: reduce ? 'auto' : 'smooth' })
         return
       }
@@ -452,6 +522,29 @@ const sections = [
 
     fill(current())
   }
+</script>
+
+<script define:vars={{ docketPhases }}>
+  // INV: a phase button sets the card's status, progress, glyph, elapsed time and caption; the card itself is the one element that changes.
+  /* global docketPhases -- injected by define:vars */
+  const card = document.querySelector('.dk-card')
+  const caption = document.querySelector('.dk-caption')
+  const buttons = [...document.querySelectorAll('.dk-phases button')]
+
+  const show = (id) => {
+    const p = docketPhases.find((x) => x.id === id)
+    if (!card || !p) return
+    card.dataset.status = p.id
+    card.dataset.glyph = p.glyph
+    card.style.setProperty('--pct', `${p.progress}%`)
+    card.querySelector('.dk-elapsed').textContent = p.elapsed
+    card.querySelector('.dk-total').textContent = p.total
+    card.querySelector('.dk-landed').hidden = !p.landed
+    if (caption) caption.textContent = p.caption
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.phase === id))
+  }
+
+  for (const b of buttons) b.addEventListener('click', () => show(b.dataset.phase))
 </script>
 
 <style>
@@ -536,7 +629,8 @@ const sections = [
     z-index: 1;
     /* WHY: a Doto capital's top sits half-leading + (ascent - cap height) below its line box, so the menu starts there, one cap tall. */
     top: calc(var(--banner-h) + var(--word-size) * ((var(--word-leading) - var(--doto-ascent) - var(--doto-descent)) / 2 + var(--doto-ascent) - var(--doto-cap)));
-    height: calc(var(--word-size) * var(--doto-cap));
+    /* WHY: a 3px gap between the words; the menu grows taller than the section titles to hold it. */
+    gap: 3px;
     left: var(--frame-edge);
     display: flex;
     flex-direction: column;
@@ -594,6 +688,11 @@ const sections = [
   /* INV: a short section still gives its content a viewport's height below the pinned title. */
   .body {
     min-height: calc(100vh - var(--banner-h) - var(--word-size) * var(--word-leading) - 2rem);
+  }
+
+  /* WHY: ISOLATE's opening line sits 100px below the pinned title, giving the section air before its content. */
+  #isolate .body {
+    padding-top: 100px;
   }
 
   /* WHY: the kicker scrolls away above the title, so the gap it kept moves to its own margin and the pinned title starts at the word's top. */
@@ -696,6 +795,12 @@ const sections = [
   .downloads li {
     display: grid;
     gap: 0.4rem;
+  }
+
+  /* WHY: the download button inverts on hover, its fill and text swapping. */
+  .download-button:hover {
+    background: var(--accent);
+    color: var(--bg-panel);
   }
 
   .download-button {
@@ -822,6 +927,314 @@ const sections = [
   }
 
   /* INV: stands in for a still not yet in public/media until the next build finds the file. */
+  /* WHY: the Docket card's proportions as DocketCard.css draws them: a 62px row, a 5px status strip flush left, 10px mono lines at 1.4, a 12px glyph and a 14px star. */
+  @property --pct {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 0%;
+  }
+
+  .dk-demo {
+    max-width: 24.2rem;
+    margin-top: 1.5rem;
+  }
+
+  /* WHY: the card is drawn 10% larger than the app's size, with a light grey edge around the whole card. */
+  .dk-card {
+    --dk: #3fb950;
+    --pct: 0%;
+    --docket-title-size: 10px;
+    zoom: 1.1;
+    border: 1px solid #bdbdbd;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    color: var(--text);
+    transition: --pct 0.4s ease-out;
+  }
+
+  .dk-card[data-status='blocked'] { --dk: #e53935; }
+  .dk-card[data-status='onhold'] { --dk: #dcac3d; }
+  .dk-card[data-status='devdone'] { --dk: #9269bf; }
+  .dk-card[data-status='complete'] { --dk: #56b6c2; }
+
+  /* INV: the progress wash is 12% of the status colour, up to --pct, as the app's progressBackground() paints it. */
+  .dk-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px 7px 0;
+    position: relative;
+    min-height: 89px;
+    background-image: linear-gradient(to right,
+      color-mix(in srgb, var(--dk) 12%, transparent) var(--pct),
+      transparent var(--pct));
+  }
+
+  .dk-drag {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: stretch;
+    margin-top: -7px;
+    margin-bottom: -7px;
+  }
+
+  .dk-strip {
+    display: block;
+    width: 5px;
+    min-width: 5px;
+    align-self: stretch;
+    background: var(--dk);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .dk-handle {
+    width: 10px;
+    min-width: 10px;
+    padding-left: 4px;
+    font-size: 12px;
+    text-align: center;
+    color: var(--text-muted);
+    opacity: 0.35;
+  }
+
+  /* WHY: the text column stops 30px short of its right edge, so the title narrows toward the left. */
+  .dk-lines {
+    flex: 1;
+    min-width: 0;
+    margin-right: 30px;
+    display: flex;
+    flex-direction: column;
+    row-gap: 1px;
+  }
+
+  /* WHY: the ticket id sits 4px higher, so its centre lines up with the star's. */
+  .dk-id-line {
+    margin-top: -4px;
+    height: 1.4em;
+    overflow: hidden;
+    white-space: nowrap;
+    font: 400 10px/1.4 'IBM Plex Mono', monospace;
+    color: var(--text-muted);
+  }
+
+  .dk-title {
+    font: 400 var(--docket-title-size)/1.4 'IBM Plex Mono', monospace;
+    color: var(--text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* WHY: the metadata line sits 4px below the description. */
+  .dk-meta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 4px;
+    font: 400 10px/1.4 'IBM Plex Mono', monospace;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: visible;
+  }
+
+  .dk-total {
+    flex-shrink: 0;
+    color: var(--dk);
+  }
+
+  .dk-live {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+    color: var(--dk);
+  }
+
+  .dk-glyph {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+  }
+
+  .dk-glyph [data-g] {
+    display: none;
+  }
+
+  .dk-card[data-glyph='play'] [data-g='play'],
+  .dk-card[data-glyph='square'] [data-g='square'],
+  .dk-card[data-glyph='pause'] [data-g='pause'] {
+    display: inline;
+  }
+
+  /* WHY: Dev Done and Complete are greyed, since they have nothing left to do. */
+  .dk-card[data-status='devdone'] .dk-live,
+  .dk-card[data-status='complete'] .dk-live {
+    color: var(--text-muted);
+  }
+
+  /* WHY: Landed is written in the status colour, as the app's chip is, with no border. */
+  .dk-landed {
+    flex-shrink: 0;
+    color: var(--dk);
+  }
+
+  .dk-landed[hidden] {
+    display: none;
+  }
+
+  /* WHY: the priority word closes the metadata line at its right, in the app's high-priority orange. */
+  /* WHY: the word's right edge runs out past the column's 30px margin, so it lines up with the star. */
+  .dk-priority {
+    margin-left: auto;
+    margin-right: -30px;
+    font: 600 10px/1 'IBM Plex Mono', monospace;
+    text-transform: uppercase;
+    color: #d29922;
+  }
+
+  /* WHY: the star sits in the card's upper right corner, clear of the text. */
+  .dk-right {
+    position: absolute;
+    top: 2px;
+    right: 10px;
+  }
+
+  /* WHY: the star is a 14px box with a 16px glyph, dimmed until it is starred, as the app's star is. */
+  .dk-star {
+    width: 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    text-align: center;
+    color: var(--text-muted);
+    opacity: 0.35;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  .dk-star[aria-pressed='true'] {
+    color: #f4b400;
+    opacity: 1;
+  }
+
+  /* WHY: the app's attention gleam (signals.css, .signal-gleam and the Docket card's ring): a background pulse in the status colour, with a white band sweeping across. */
+  .dk-card--gleam .dk-header {
+    /* WHY: the attention gleam is always the app's blue (--status-complete), whatever the card's status. */
+    --signal-color: #56b6c2;
+    --signal-highlight: #ffffff;
+    --gleam-end: 340px;
+    overflow: hidden;
+    animation: dk-pulse 1s ease-in-out infinite;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal-color) 45%, transparent);
+  }
+
+  .dk-card--gleam .dk-header::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 55px;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-image: linear-gradient(
+      -65deg,
+      transparent 0,               transparent 8px,
+      color-mix(in srgb, var(--signal-highlight) 0%, transparent) 8px,     color-mix(in srgb, var(--signal-highlight) 45%, transparent) 12px,
+      color-mix(in srgb, var(--signal-highlight) 45%, transparent) 27px, color-mix(in srgb, var(--signal-highlight) 0%, transparent) 32px,
+      color-mix(in srgb, var(--signal-highlight) 0%, transparent) 36px,    color-mix(in srgb, var(--signal-highlight) 90%, transparent) 38px,
+      color-mix(in srgb, var(--signal-highlight) 90%, transparent) 41px,  color-mix(in srgb, var(--signal-highlight) 0%, transparent) 45px,
+      transparent 55px
+    );
+    animation: dk-sweep 2.7s ease infinite;
+  }
+
+  @keyframes dk-pulse {
+    0%, 100% { background-color: color-mix(in srgb, var(--signal-color) 50%, transparent); }
+    50% { background-color: color-mix(in srgb, var(--signal-color) 25%, transparent); }
+  }
+
+  @keyframes dk-sweep {
+    0% { transform: translateX(-60px); opacity: 1; }
+    19.44% { transform: translateX(var(--gleam-end)); opacity: 1; }
+    19.47% { opacity: 0; }
+    20.37% { transform: translateX(-60px); opacity: 0; }
+    20.40% { opacity: 1; }
+    39.81% { transform: translateX(var(--gleam-end)); opacity: 1; }
+    39.84%, 100% { opacity: 0; }
+  }
+
+  /* WHY: reduced motion keeps the gleam as a flat tint, as the app does, rather than dropping it. */
+  @media (prefers-reduced-motion: reduce) {
+    .dk-card--gleam .dk-header {
+      animation: none;
+      background-color: color-mix(in srgb, var(--signal-color) 35%, transparent);
+    }
+
+    .dk-card--gleam .dk-header::after {
+      display: none;
+    }
+  }
+
+  .dk-star:hover {
+    color: #f4b400;
+    opacity: 1;
+  }
+
+  .dk-star:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* WHY: the phase buttons share one row, each taking an equal share of the card's width. */
+  .dk-phases {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    margin-top: 0.9rem;
+  }
+
+  .dk-phases button {
+    flex: 1 1 0;
+    min-width: 0;
+    font: 500 0.75rem/1 'IBM Plex Mono', monospace;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 0.45rem 0.3rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .dk-phases button[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* WHY: a phase button fills with its own phase colour on hover, as the card's status is drawn. */
+  .dk-phases button[data-phase='active']:hover,
+  .dk-phases button[data-phase='active'][aria-pressed='true'] { background: #3fb950; border-color: #3fb950; color: #fff; }
+  .dk-phases button[data-phase='blocked']:hover,
+  .dk-phases button[data-phase='blocked'][aria-pressed='true'] { background: #e53935; border-color: #e53935; color: #fff; }
+  .dk-phases button[data-phase='onhold']:hover,
+  .dk-phases button[data-phase='onhold'][aria-pressed='true'] { background: #dcac3d; border-color: #dcac3d; color: #1a1a1a; }
+  .dk-phases button[data-phase='devdone']:hover,
+  .dk-phases button[data-phase='devdone'][aria-pressed='true'] { background: #9269bf; border-color: #9269bf; color: #fff; }
+  .dk-phases button[data-phase='complete']:hover,
+  .dk-phases button[data-phase='complete'][aria-pressed='true'] { background: #56b6c2; border-color: #56b6c2; color: #fff; }
+
+  .dk-phases button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
   .pending {
     display: flex;
     flex-direction: column;
