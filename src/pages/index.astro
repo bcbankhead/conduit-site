@@ -466,6 +466,24 @@ const sections = [
       }
     }
   }
+  // INV: a downward wheel tick never moves a section's title and its content together. While a title is still travelling up to the banner, the tick glides the title there and is consumed; only the next tick scrolls the content.
+  // AVOID: a sticky title alone, where the body moves under it while the title is still in flow.
+  window.addEventListener('wheel', (e) => {
+    if (e.deltaY <= 0 || e.ctrlKey) return
+    const b = banner()
+    for (const sec of snapSections) {
+      const head = sec.querySelector('.head')
+      if (!head) continue
+      const t = head.getBoundingClientRect().top
+      if (t > b + 1 && t <= window.innerHeight) {
+        e.preventDefault()
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        window.scrollTo({ top: window.scrollY + t - b, behavior: reduce ? 'auto' : 'smooth' })
+        return
+      }
+    }
+  }, { passive: false })
+
   window.addEventListener('scroll', () => {
     const y = window.scrollY
     if (y !== lastY) downward = y > lastY
@@ -688,11 +706,6 @@ const sections = [
   /* INV: a short section still gives its content a viewport's height below the pinned title. */
   .body {
     min-height: calc(100vh - var(--banner-h) - var(--word-size) * var(--word-leading) - 2rem);
-  }
-
-  /* WHY: ISOLATE's opening line sits 100px below the pinned title, giving the section air before its content. */
-  #isolate .body {
-    padding-top: 100px;
   }
 
   /* WHY: the kicker scrolls away above the title, so the gap it kept moves to its own margin and the pinned title starts at the word's top. */
