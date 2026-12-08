@@ -1,5 +1,7 @@
 ---
 import Base from '../layouts/Base.astro'
+import Privacy from '../components/Privacy.astro'
+import Terms from '../components/Terms.astro'
 import { existsSync, readFileSync } from 'node:fs'
 import Thumb from '../components/Thumb.astro'
 import Flow from '../components/Flow.astro'
@@ -76,6 +78,21 @@ const sections = [
       </svg>
     </a>
   </nav>
+  <!-- WHY: Privacy and Terms sit at the foot of the menu, and leave once the footer is in view. -->
+  <div class="policies">
+    <hr class="policy-rule" />
+    <button type="button" class="policy-link" data-flyout="privacy" aria-controls="flyout" aria-expanded="false">Privacy</button>
+    <button type="button" class="policy-link" data-flyout="terms" aria-controls="flyout" aria-expanded="false">Terms</button>
+  </div>
+  <aside class="flyout" id="flyout" aria-hidden="true" aria-label="Policy">
+    <button type="button" class="flyout-close" aria-label="Close">
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M3 8 H13 M9 4 L13 8 L9 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+      </svg>
+    </button>
+    <div class="flyout-panel" data-panel="privacy" hidden><div class="page"><Privacy /></div></div>
+    <div class="flyout-panel" data-panel="terms" hidden><div class="page"><Terms /></div></div>
+  </aside>
   <section class="sec s-graphite" id="define" aria-labelledby="define-word">
     <!-- WHY: geometry from conduit's scripts/gen-icons.mjs; the viewBox is cropped to the drawn extent (3..21) so the insets land on the circles. -->
     <svg class="mark" viewBox="3 3 18 18" aria-hidden="true" focusable="false">
@@ -455,19 +472,53 @@ const sections = [
     return c >= r.top && c <= r.bottom
   }
 
+  const policies = document.querySelector('.policies')
   const overlays = () => {
     const scrolled = window.scrollY > 0
-    for (const el of [mark, menu]) {
+    for (const el of [mark, menu, policies]) {
       if (!el) continue
       el.classList.toggle('scrolled', scrolled)
       const over = !!rayleigh && (el === mark ? centreInside(el, rayleigh) : inside(el, rayleigh))
       el.classList.toggle('over-rayleigh', over)
     }
+    // INV: the policy links leave once the footer is in view.
+    policies?.classList.toggle('policies-hidden', !!footer && footer.getBoundingClientRect().top < window.innerHeight)
     // INV: the logo moves to the corner at half size from the moment the download section reaches the middle of the viewport.
     mark?.classList.toggle('corner', !!download && download.getBoundingClientRect().top <= window.innerHeight / 2)
   }
   window.addEventListener('scroll', overlays, { passive: true })
   overlays()
+
+  // INV: one flyout serves both policies; Escape and its Close control dismiss it.
+  const flyout = document.getElementById('flyout')
+  const policyButtons = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('[data-flyout]')])
+  /** @param {string} name */
+  const openFlyout = (name) => {
+    if (!flyout) return
+    for (const panel of flyout.querySelectorAll('[data-panel]')) {
+      /** @type {HTMLElement} */ (panel).hidden = panel.getAttribute('data-panel') !== name
+    }
+    flyout.classList.add('open')
+    flyout.setAttribute('aria-hidden', 'false')
+    for (const b of policyButtons) b.setAttribute('aria-expanded', String(b.dataset.flyout === name))
+    flyout.querySelector('.flyout-close')?.focus()
+  }
+  const closeFlyout = () => {
+    if (!flyout) return
+    flyout.classList.remove('open')
+    flyout.setAttribute('aria-hidden', 'true')
+    for (const b of policyButtons) b.setAttribute('aria-expanded', 'false')
+  }
+  for (const b of policyButtons) b.addEventListener('click', () => openFlyout(b.dataset.flyout ?? ''))
+  flyout?.querySelector('.flyout-close')?.addEventListener('click', closeFlyout)
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFlyout() })
+  // INV: a click outside the flyout closes it, as a modal's backdrop would; the policy links are its own openers.
+  document.addEventListener('click', (e) => {
+    if (!flyout?.classList.contains('open')) return
+    const t = /** @type {Node} */ (e.target)
+    if (flyout.contains(t) || (t instanceof Element && t.closest('.policies'))) return
+    closeFlyout()
+  })
 
   // INV: --band-h sizes the opaque band behind a pinned title, which hides the section's scrolling text.
   // WHY: stills, buttons and figures sit above the mark and so above the band, so each is clipped at the band's edge instead.
@@ -991,6 +1042,120 @@ const sections = [
   @media (max-width: 700px) {
     .shot-grid {
       grid-template-columns: 1fr;
+    }
+  }
+
+  /* INV: the policy links sit 40px above the foot of the view, in the menu's ink and blend. */
+  .policies {
+    position: fixed;
+    z-index: 1;
+    left: var(--frame-edge);
+    bottom: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    --menu-ink: var(--menu-green);
+    mix-blend-mode: difference;
+    transition: opacity 0.2s ease;
+  }
+
+  .policies.over-rayleigh {
+    --menu-ink: var(--mark-over-rayleigh);
+    mix-blend-mode: normal;
+  }
+
+  .policies.policies-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .policy-rule {
+    width: 3rem;
+    margin: 0 0 0.25rem;
+    border: 0;
+    border-top: 1px solid var(--menu-ink);
+  }
+
+  .policy-link {
+    font: 400 0.95rem/1.4 Archivo, system-ui, sans-serif;
+    color: var(--menu-ink);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .policy-link:hover {
+    text-decoration: underline;
+  }
+
+  .policy-link:focus-visible {
+    outline: 2px solid var(--menu-ink);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 1100px) {
+    .policies {
+      display: none;
+    }
+  }
+
+  /* INV: the flyout runs from the menu's right edge to the viewport's right edge; closed, it is collapsed off the right edge and out of the tab order. */
+  .flyout {
+    --flyout-left: calc(var(--frame-edge) + var(--frame-w) * var(--nav-col));
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 100vw;
+    z-index: 5;
+    overflow-y: auto;
+    padding: 0 2rem 3rem;
+    background: var(--bg-deep);
+    color: var(--text);
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.25);
+    visibility: hidden;
+    transition: left 0.15s ease, visibility 0.15s;
+  }
+
+  .flyout.open {
+    left: var(--flyout-left);
+    visibility: visible;
+  }
+
+  .flyout-panel .page {
+    padding-top: 5rem;
+    padding-bottom: 3rem;
+  }
+
+  /* WHY: a right-facing arrow in the corner reads as closing the flyout back toward the edge it came from. */
+  .flyout-close {
+    position: absolute;
+    top: 1.1rem;
+    left: 1rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .flyout-close svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .flyout-close:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flyout {
+      transition: none;
     }
   }
 
