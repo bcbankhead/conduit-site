@@ -32,14 +32,13 @@ const current = (path: string) => Astro.url.pathname.replace(/\/$/, '').endsWith
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <!-- No icon yet; an empty one stops every visit requesting /favicon.ico. -->
-    <link rel="icon" href="data:," />
+    <link rel="icon" href={`${base}favicon.ico`} sizes="any" />
     <title>{pageTitle}</title>
   </head>
   <body>
     <header class:list={['site-header', { [headerTheme]: home }]}>
       <div class="wrap">
-        <a class="wordmark" href={base}>Conduit</a>
+        <a class="wordmark" href={base}><img class="wordmark-icon" src={`${base}media/conduit-icon.png`} alt="" width="256" height="256" />Conduit</a>
         <nav aria-label="Site">
           {nav.map((n) => (
             <a href={n.href} aria-current={current(n.path) ? 'page' : undefined}>{n.label}</a>

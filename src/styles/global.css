@@ -100,11 +100,20 @@ kbd {
 }
 
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   color: var(--wordmark);
   font-weight: 600;
   letter-spacing: 0.05em;
-  text-transform: lowercase;
   text-decoration: none;
+}
+
+/* WHY: the icon stands at the wordmark's cap height, so the two read as one line. */
+.wordmark-icon {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
 }
 
 .site-footer {
