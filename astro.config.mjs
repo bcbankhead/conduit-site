@@ -7,4 +7,6 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'ignore',
   build: { format: 'directory' },
+  // The download page is now the home page's final section; the old address keeps working.
+  redirects: { '/download': '/#download' },
 })
