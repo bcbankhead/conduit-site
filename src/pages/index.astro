@@ -227,11 +227,11 @@ const sections = [
         <hr class="rule" />
       </div>
       <div class="body">
-        <p class="lede">Conduit makes one unit of work three things at once:</p>
+        <p class="lede">Conduit analyzes and decomposes work into multiple aspects</p>
         <ul class="rows">
           <li class="row">
             <h3 class="lab">A unit of work</h3>
-            <p class="ln">Describe a new task in a sentence or two. Claude gathers the facts it needs, then proposes a ticket. Once you accept it, Conduit begins the first step.</p>
+            <p class="ln">Describe a new task as you normally would. Claude gathers the facts it needs, then proposes a single ticket or a ticket with subtasks. Once you accept it, Conduit begins the first step.</p>
           </li>
           <li class="row">
             <h3 class="lab">A ticket</h3>
@@ -249,15 +249,11 @@ const sections = [
           </li>
           <li class="row">
             <h3 class="lab">A tab</h3>
-            <p class="ln">A terminal running Claude Code, opened for that ticket and already told what it is working on. It does more than hold the prompt: it shows live status and context use, and carries the controls for the ticket’s workflow.</p>
+            <p class="ln">A terminal running Claude Code, opened for that ticket and already told what it is working on. It holds the prompt along with useful information: the model in use, the pull request status where one exists, the ticket description and number, and the working directory.</p>
           </li>
           <li class="row">
             <h3 class="lab">A worktree</h3>
             <p class="ln">A separate checkout of your repository on its own branch, so parallel sessions never edit the same files. Conduit sets it up when work begins, and tears it down during landing, once the branch has been merged.</p>
-          </li>
-          <li class="row">
-            <h3 class="lab">A worktree for every ticket</h3>
-            <p class="ln">Begin Work opens the ticket in its own git worktree, on a branch named for the ticket. Two sessions working two tickets in the same repository never touch each other’s files, and each tab’s status bar shows exactly where it is standing.</p>
           </li>
         </ul>
         <p class="after">Sessions report their progress back to Conduit as they work, so the board of tickets is always the current state of every session — not a list someone has to remember to update.</p>
