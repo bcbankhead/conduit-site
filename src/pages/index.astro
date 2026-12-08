@@ -51,6 +51,13 @@ const proof = [
   { stage: 'Land', button: 'Development Done', glyph: 'end', tone: 'done', image: 'proof-land.png', text: 'The branch is committed and landed. The ticket reads Dev Done, and waits for you to accept it.' },
 ].map((p) => ({ ...p, still: still(p.image) }))
 
+// The installers are GitHub Release assets on this repository. The file names are stable, so each link resolves to the latest release.
+const releases = 'https://github.com/bcbankhead/conduit-site/releases/latest/download'
+const downloads = [
+  { os: 'Windows', detail: 'Windows 10 and 11, 64-bit', file: 'Conduit-Setup.exe', href: `${releases}/Conduit-Setup.exe` },
+  { os: 'macOS', detail: '', file: 'Conduit.dmg', href: `${releases}/Conduit.dmg` },
+]
+
 // INV: in page order, and each id is a section's own id.
 const sections = [
   { id: 'define', word: 'Define' },
@@ -64,6 +71,11 @@ const sections = [
     {sections.map((s) => (
       <a href={`#${s.id}`} data-section={s.id}>{s.word}</a>
     ))}
+    <a class="download-arrow" href="#download" aria-label="Download">
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M3 3 L13 13 M5.5 13 H13 V5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+      </svg>
+    </a>
   </nav>
   <section class="sec s-graphite" id="define" aria-labelledby="define-word">
     <!-- WHY: geometry from conduit's scripts/gen-icons.mjs; the viewBox is cropped to the drawn extent (3..21) so the insets land on the circles. -->
@@ -76,9 +88,10 @@ const sections = [
     <div class="wrap">
       <div class="hero">
         <h1>Maintain your sanity. Not your agents.</h1>
-        <p class="hero-lede">Conduit is a desktop app that gives every piece of work its own ticket, its own terminal tab and its own copy of the code, and shows what every session is doing in one place.</p>
+        <p class="hero-lede">Conduit is a local-first desktop app that gives every piece of work its own ticket, its own terminal tab and its own copy of the code. You see every session’s status in one place instead of hunting through terminals.</p>
+        <p class="hero-support">Built for Claude Code. No cloud required.</p>
         <p class="actions">
-          <a class="button primary" href={`${base}download`}>Download Conduit</a>
+          <a class="button primary" href="#download">Download Conduit</a>
         </p>
       </div>
 
@@ -88,7 +101,7 @@ const sections = [
         <hr class="rule" />
       </div>
       <div class="body">
-        <p class="lede">Claude Code is good enough that one session at a time stops being enough.</p>
+        <p class="lede">Claude Code is good enough that one session stops being enough. You open a second terminal, then a third.</p>
         <ul class="rows">
           <li class="row">
             <h3 class="lab">The problem</h3>
@@ -99,7 +112,7 @@ const sections = [
           <li class="row">
             <h3 class="lab">The Docket, with live status</h3>
             <div class="ln">
-              <p>The Docket is the panel that lists your tickets. Each session updates its own ticket’s status through Conduit’s tools as it works — Active when it starts, Dev Done when the work is verified, Blocked with a reason when it cannot go on — and the Docket shows the change the moment it is made.</p>
+              <p>The Docket is the single panel that lists every ticket and its live status. Each session updates its own ticket as it works — Active when it starts, Blocked with a reason when it stops, Dev Done when the work is verified and landed. The board changes the moment the session reports it.</p>
               <ul class="stills">
                 {docketStills.map((d) => (
                   <li class="still">
@@ -117,6 +130,23 @@ const sections = [
             <div class="ln">
               <p>Split a large piece of work into context-centric subtasks. Every ticket carries an estimate of the context its work will need, built line by line from what the session will have to read rather than guessed. When that estimate passes what one session can hold, the work is split along a real seam into subtasks that each fit a single session, with the dependencies between them recorded, so no agent runs out of room halfway through.</p>
               <p>Before a ticket is filed it is checked against the open ones, so the same idea is not filed twice.</p>
+            </div>
+          </li>
+          <li class="row">
+            <h3 class="lab">Local-first</h3>
+            <div class="ln">
+              <p>Conduit runs on your machine. Your code, tickets and session history stay on disk. The only things that leave the box are the model calls you make and the Git operations you choose to push.</p>
+            </div>
+          </li>
+          <li class="row">
+            <h3 class="lab">What Conduit is not</h3>
+            <div class="ln">
+              <ul>
+                <li>Not a full IDE.</li>
+                <li>Not a cloud agent runner.</li>
+                <li>Not a replacement for Claude Code. It is the harness that keeps several Claude Code sessions organized, isolated and visible.</li>
+                <li>Does not send your repository or tickets anywhere except the Git remote you already use.</li>
+              </ul>
             </div>
           </li>
           <li class="row">
@@ -228,11 +258,39 @@ const sections = [
             <div class="ln">
               <p>Conduit runs on your machine and works with the Claude Code you already use.</p>
               <p class="actions">
-                <a class="button primary" href={`${base}download`}>Download Conduit</a>
+                <a class="button primary" href="#download">Download Conduit</a>
               </p>
             </div>
           </li>
         </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec s-white" id="download" aria-labelledby="download-word">
+    <div class="wrap">
+      <p class="kicker">05</p>
+      <div class="head">
+        <h2 class="word word-half" id="download-word">Download</h2>
+        <hr class="rule" />
+      </div>
+      <div class="body">
+        <ul class="downloads">
+          {downloads.map((d) => (
+            <li>
+              <a class="download-button" href={d.href} download={d.file}>Download for {d.os}</a>
+              {d.detail && <span class="muted">{d.detail}</span>}
+            </li>
+          ))}
+        </ul>
+
+        <p class="notice">
+          Conduit needs Claude Code already installed and signed in. Installers are not yet code-signed, so Windows and macOS
+          show a warning the first time you open them. Choose <strong>More info</strong> then <strong>Run anyway</strong> on Windows,
+          or open the app from the right-click menu on macOS.
+        </p>
+
+        <p class="after">By downloading Conduit you accept its <a href={`${base}terms`}>terms of use</a>, a placeholder pending how Conduit is offered.</p>
       </div>
     </div>
   </section>
@@ -252,15 +310,36 @@ const sections = [
   const mark = document.querySelector('.mark')
   const menu = /** @type {HTMLElement | null} */ (document.querySelector('.sections'))
   const rayleigh = document.querySelector('.s-rayleigh')
+  const download = document.querySelector('#download')
+  const footer = document.querySelector('.site-footer')
 
-  // INV: both overlays switch colour only once wholly inside Rayleigh.
+  // INV: --footer-h is the footer's measured height, which the download section's minimum height subtracts.
+  const measureFooter = () => {
+    if (footer) document.documentElement.style.setProperty('--footer-h', `${footer.getBoundingClientRect().height}px`)
+  }
+  measureFooter()
+  window.addEventListener('resize', measureFooter, { passive: true })
+
+  // INV: the menu switches colour only once wholly inside Rayleigh.
+  // INV: the logo switches once its centre is inside Rayleigh, so it does not flip while most of it is still over Land.
+  /** @param {Element} el @param {Element} section */
+  const centreInside = (el, section) => {
+    const e = el.getBoundingClientRect()
+    const r = section.getBoundingClientRect()
+    const c = e.top + e.height / 2
+    return c >= r.top && c <= r.bottom
+  }
+
   const overlays = () => {
     const scrolled = window.scrollY > 0
     for (const el of [mark, menu]) {
       if (!el) continue
       el.classList.toggle('scrolled', scrolled)
-      el.classList.toggle('over-rayleigh', !!rayleigh && inside(el, rayleigh))
+      const over = !!rayleigh && (el === mark ? centreInside(el, rayleigh) : inside(el, rayleigh))
+      el.classList.toggle('over-rayleigh', over)
     }
+    // INV: the logo moves to the corner at half size from the moment the download section reaches the middle of the viewport.
+    mark?.classList.toggle('corner', !!download && download.getBoundingClientRect().top <= window.innerHeight / 2)
   }
   window.addEventListener('scroll', overlays, { passive: true })
   overlays()
@@ -268,7 +347,8 @@ const sections = [
   // INV: --band-h sizes the opaque band behind a pinned title, which hides the section's scrolling text.
   // WHY: stills, buttons and figures sit above the mark and so above the band, so each is clipped at the band's edge instead.
   const BAND_GAP = 12
-  const pins = [...document.querySelectorAll('.sec')].map((sec) => ({
+  // WHY: the download section keeps its title in place rather than pinning it as the other sections do.
+  const pins = [...document.querySelectorAll('.sec:not(#download)')].map((sec) => ({
     head: /** @type {HTMLElement | null} */ (sec.querySelector('.head')),
     rule: /** @type {HTMLElement | null} */ (sec.querySelector('.head .rule')),
     lifted: /** @type {HTMLElement[]} */ ([...sec.querySelectorAll('.body .thumb img, .body .stage-btn, .body .flowbox')]),
@@ -339,6 +419,8 @@ const sections = [
 
     const current = () => {
       const edge = banner() + 1
+      // INV: the download section has no word in the menu, so it clears the fill rather than leaving the last word lit.
+      if (download && download.getBoundingClientRect().top <= edge) return null
       let id = targets[0]?.id ?? null
       for (const t of targets) if (t && t.getBoundingClientRect().top <= edge) id = t.id
       return id
@@ -432,7 +514,7 @@ const sections = [
     z-index: 1;
     mix-blend-mode: difference;
     pointer-events: none;
-    transition: opacity 0.15s ease, color 0.15s ease;
+    transition: opacity 0.15s ease, color 0.15s ease, transform 0.3s ease;
     top: var(--mark-inset);
     right: var(--frame-edge);
     width: var(--mark-size);
@@ -523,6 +605,43 @@ const sections = [
     margin-top: 0;
   }
 
+  /* WHY: half the section title size, so the download heading reads as a subsection beneath the Land stops. */
+  .word-half {
+    font-size: calc(var(--word-size) * 0.5);
+  }
+
+  /* WHY: the download title does not stick while scrolling, so it scrolls with its section. */
+  #download .head {
+    position: static;
+  }
+
+  /* INV: the section fills the viewport beneath the banner less the footer, so when its top reaches the banner the footer is in view and the page ends there. */
+  #download {
+    min-height: calc(100vh - var(--banner-h) - var(--footer-h, 0px));
+    box-sizing: border-box;
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+
+  /* WHY: the body's viewport-high minimum is for the pinned sections; the download body keeps only its content's height. */
+  #download .body {
+    min-height: 0;
+  }
+
+  /* WHY: the arrow's square is the menu font's cap height (1em is the menu's 27px), so it matches the words beside it. */
+  .sections .download-arrow {
+    display: block;
+    width: calc(1em * var(--doto-cap));
+    height: calc(1em * var(--doto-cap));
+    background: none;
+    color: var(--menu-ink);
+  }
+
+  .download-arrow svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
   /* WHY: z-index 0 keeps the pinned title under the mark, so the mark still blends over it. */
   .head {
     position: sticky;
@@ -559,6 +678,42 @@ const sections = [
     opacity: 0.15;
   }
 
+  /* WHY: while the download section is in view the logo drops to 15% and half size, held in the top-right corner. */
+  .mark.corner {
+    opacity: 0.15;
+    transform: scale(0.5);
+    transform-origin: top right;
+  }
+
+  .downloads {
+    list-style: none;
+    padding: 0;
+    margin: 2.5rem 0;
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .downloads li {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .download-button {
+    justify-self: start;
+    display: inline-block;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid var(--accent);
+    background: var(--bg-panel);
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .muted {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
   /* WHY: --wordmark differenced against Rayleigh's blue lands near that blue; white inverts to a warm tan instead. */
   .mark.over-rayleigh {
     color: var(--mark-over-rayleigh);
@@ -581,6 +736,12 @@ const sections = [
     font-size: 1.125rem;
     max-width: 40rem;
     margin: 0;
+  }
+
+  .hero-support {
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+    margin: 0.75rem 0 0;
   }
 
   /* MUST: a size container, because Thumb.astro's expanded state resolves 100cqi against it. */

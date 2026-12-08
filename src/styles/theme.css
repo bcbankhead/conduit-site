@@ -75,12 +75,24 @@
 }
 
 .s-silica,
-.s-alabaster {
+.s-alabaster,
+.s-white {
   --flow-surface: #ffffff;
   --flow-a: #1b5fc9;
   --flow-a-fill: rgba(27, 95, 201, 0.085);
   --flow-b: #1c7a52;
   --flow-b-fill: rgba(28, 122, 82, 0.085);
+}
+
+.s-white {
+  --bg-deep: #ffffff;
+  --bg-panel: #ffffff;
+  --border: #545454;
+  --text: #2a2b2b;
+  --text-muted: #545454;
+  --accent: #0055cc;
+  --link-color: #468df0;
+  --wordmark: #85d4f2;
 }
 
 .s-rayleigh {
