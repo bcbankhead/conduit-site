@@ -109,6 +109,7 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
     <div class="flyout-panel" data-panel="privacy" hidden><div class="page"><Privacy /></div></div>
     <div class="flyout-panel" data-panel="terms" hidden><div class="page"><Terms /></div></div>
   </aside>
+  <div class="leader" aria-hidden="true"></div>
   <div class="viewer-scrim" aria-hidden="true"></div>
   <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Screenshot" aria-hidden="true">
     <button type="button" class="icon-button viewer-close" aria-label="Close">
@@ -464,6 +465,8 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
 
   // INV: one flyout serves both policies; Escape and its Close control dismiss it.
   const flyout = document.getElementById('flyout')
+  // INV: one leader sheet serves the flyout and the viewer; the two are never open together.
+  const leader = /** @type {HTMLElement | null} */ (document.querySelector('.leader'))
   const policyButtons = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('[data-flyout]')])
   /** @param {string} name */
   const openFlyout = (name) => {
@@ -471,6 +474,8 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
     for (const panel of flyout.querySelectorAll('[data-panel]')) {
       /** @type {HTMLElement} */ (panel).hidden = panel.getAttribute('data-panel') !== name
     }
+    leader?.style.setProperty('--leader-left', 'var(--flyout-left)')
+    leader?.classList.add('open')
     flyout.classList.add('open')
     flyout.setAttribute('aria-hidden', 'false')
     for (const b of policyButtons) b.setAttribute('aria-expanded', String(b.dataset.flyout === name))
@@ -479,6 +484,8 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
   const closeFlyout = () => {
     if (!flyout) return
     flyout.classList.remove('open')
+    // INV: the leader sheet is shared, so it stays when the viewer has already taken it over.
+    if (!document.getElementById('viewer')?.classList.contains('open')) leader?.classList.remove('open')
     flyout.setAttribute('aria-hidden', 'true')
     for (const b of policyButtons) b.setAttribute('aria-expanded', 'false')
   }
@@ -642,6 +649,7 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
   // INV: Escape, the Close control or a click outside the still dismisses it.
   const viewer = document.getElementById('viewer')
   const scrim = document.querySelector('.viewer-scrim')
+  const vLeader = /** @type {HTMLElement | null} */ (document.querySelector('.leader'))
   const openers = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.shot-open')])
   const vImg = /** @type {HTMLImageElement | null} */ (viewer?.querySelector('.viewer-img') ?? null)
   const vText = viewer?.querySelector('.viewer-text')
@@ -664,10 +672,31 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
   /** @type {HTMLElement[]} */
   const inerted = []
 
+  let openSeq = 0
+
   /** @param {number} i */
-  const openViewer = (i) => {
+  const openViewer = async (i) => {
     if (!viewer) return
     showShot(i)
+    // WHY: the figure's width is known only once the still has loaded, and the leader sheet lands on its left edge.
+    const seq = ++openSeq
+    let decoded = true
+    if (vImg && !vImg.complete) {
+      try {
+        await vImg.decode()
+      } catch (err) {
+        decoded = false
+        console.warn('viewer still did not decode; the leader sheet is skipped', err)
+      }
+    }
+    // INV: a close, or a newer open, during the decode supersedes this one.
+    if (seq !== openSeq) return
+    const figure = viewer.querySelector('.viewer-figure')
+    if (decoded && figure && vLeader) {
+      // INV: measured once at open, relative to the viewer's own current offset, so a mid-slide reopen and a Previous or Next step leave the sheet where it landed.
+      vLeader.style.setProperty('--leader-left', `${figure.getBoundingClientRect().left - viewer.getBoundingClientRect().left}px`)
+      vLeader.classList.add('open')
+    }
     for (let el = /** @type {HTMLElement} */ (viewer); el.parentElement && el !== document.body; el = el.parentElement) {
       for (const sib of /** @type {HTMLElement[]} */ ([...el.parentElement.children])) {
         if (sib === el || sib.inert) continue
@@ -683,15 +712,17 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
   }
 
   const closeViewer = () => {
+    openSeq++
     if (!viewer || !viewer.classList.contains('open')) return
     viewer.classList.remove('open')
+    vLeader?.classList.remove('open')
     scrim?.classList.remove('open')
     viewer.setAttribute('aria-hidden', 'true')
     for (const el of inerted.splice(0)) el.inert = false
     openers[shown]?.focus()
   }
 
-  openers.forEach((b, i) => b.addEventListener('click', () => openViewer(i)))
+  openers.forEach((b, i) => b.addEventListener('click', () => openViewer(i).catch((err) => console.error('viewer failed to open', err))))
   for (const nav of viewer?.querySelectorAll('.viewer-nav') ?? []) {
     nav.addEventListener('click', () => showShot(shown + Number(/** @type {HTMLElement} */ (nav).dataset.step)))
   }
@@ -748,6 +779,7 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
     --mark-ratio: 0.6;
     --frame-w: calc(min(100vw, var(--container)) - 2 * var(--gutter));
     --frame-edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+    --flyout-left: calc(var(--frame-edge) + var(--frame-w) * var(--nav-col));
     --mark-size: calc(var(--frame-w) * var(--mark-ratio));
   }
 
@@ -1177,23 +1209,44 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
 
   /* INV: the flyout runs from the menu's right edge to the viewport's right edge; closed, it is collapsed off the right edge and out of the tab order. */
   .flyout {
-    --flyout-left: calc(var(--frame-edge) + var(--frame-w) * var(--nav-col));
     position: fixed;
     top: 0;
     right: 0;
     bottom: 0;
     left: 100vw;
-    z-index: 5;
+    z-index: 7;
     overflow-y: auto;
     padding: 0 2rem 3rem;
     color: var(--text);
     visibility: hidden;
-    transition: left 0.15s ease, visibility 0.15s;
+    transition: left 0.085s ease, visibility 0s 0.085s;
   }
 
+  /* INV: the modal's slide waits 0.15s, the sheet's 0.033s landing plus a 0.117s (7 frame) hold, and the sheet retracts 0.117s (7 frames) after the modal has slid out. */
   .flyout.open {
     left: var(--flyout-left);
     visibility: visible;
+    transition: left 0.085s ease 0.15s, visibility 0s 0.15s;
+  }
+
+  /* INV: the leader sheet is pulled in from the right edge to the opening modal's left edge over two frames, then stays behind the modal until it closes. */
+  .leader {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 100vw;
+    z-index: 6;
+    background: rgb(255 255 255 / 0.25);
+    pointer-events: none;
+    visibility: hidden;
+    transition: left 0.033s linear 0.202s, visibility 0s 0.235s;
+  }
+
+  .leader.open {
+    left: var(--leader-left);
+    visibility: visible;
+    transition: left 0.033s linear;
   }
 
   .flyout-panel .page {
@@ -1239,8 +1292,13 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .flyout {
+    .flyout,
+    .flyout.open {
       transition: none;
+    }
+
+    .leader {
+      display: none;
     }
   }
 
@@ -1263,30 +1321,27 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
   .viewer {
     position: fixed;
     inset: 0;
-    z-index: 6;
+    z-index: 7;
     display: flex;
     align-items: center;
     justify-content: center;
     visibility: hidden;
     transform: translateX(100vw);
-    transition: transform 0.15s ease, visibility 0.15s;
+    transition: transform 0.085s ease, visibility 0s 0.085s;
   }
 
   .viewer.open {
     visibility: visible;
     transform: none;
+    transition: transform 0.085s ease 0.15s, visibility 0s 0.15s;
   }
 
-  /* INV: the still's width is what 94vw leaves after both arrows, both gaps, the figure's padding and the still's border, so the stage fits any viewport. */
+  /* INV: the figure is the flyout's own panel, from the menu's right edge to the viewport's right edge and the full height; the still is centred in it, clear of the arrows at both sides. */
   .viewer-stage {
     --nav-w: 2.5rem;
     --stage-gap: 1rem;
     --fig-pad: 1rem;
-    --shot-max: min(1282px, 80vw, calc(94vw - 2 * (var(--nav-w) + var(--stage-gap) + var(--fig-pad)) - 2px));
-    display: flex;
-    align-items: center;
-    gap: var(--stage-gap);
-    max-width: 94vw;
+    display: contents;
   }
 
   @media (max-width: 600px) {
@@ -1298,14 +1353,30 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
   }
 
   .viewer-figure {
-    min-width: 0;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: var(--flyout-left);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     margin: 0;
-    padding: var(--fig-pad);
+    padding: var(--fig-pad) calc(var(--nav-w) + 2 * var(--stage-gap));
+    overflow-y: auto;
+  }
+
+  /* WHY: the policy menu is hidden at this width, so the figure takes the whole viewport rather than the menu's offset. */
+  @media (max-width: 1100px) {
+    .viewer-figure {
+      left: 0;
+    }
   }
 
   .viewer-img {
     display: block;
-    max-width: var(--shot-max);
+    max-width: min(1282px, 100%);
     max-height: 78vh;
     width: auto;
     height: auto;
@@ -1314,7 +1385,7 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
 
   .viewer-cap {
     margin-top: 0.75rem;
-    max-width: var(--shot-max);
+    max-width: min(1282px, 100%);
     color: var(--text);
     font-size: 1rem;
   }
@@ -1325,19 +1396,38 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
     margin-right: 0.5rem;
   }
 
+  /* INV: the arrows and the close control sit over the figure, so they carry the theme's text colour as the flyout's close does. */
   .viewer-nav,
   .viewer-close {
+    position: fixed;
+    z-index: 1;
     padding: 0.4rem;
-    flex: none;
-    color: #fff;
+    color: var(--text);
   }
 
   .viewer-nav {
+    top: 50%;
     width: var(--nav-w);
     height: var(--nav-w);
+    margin-top: calc(var(--nav-w) / -2);
+  }
+
+  .viewer-nav[data-step='-1'] {
+    left: calc(var(--flyout-left) + var(--stage-gap));
+  }
+
+  .viewer-nav[data-step='1'] {
+    right: var(--stage-gap);
+  }
+
+  @media (max-width: 1100px) {
+    .viewer-nav[data-step='-1'] {
+      left: var(--stage-gap);
+    }
   }
 
   .viewer-close {
+    top: 1.1rem;
     right: 1rem;
     width: 2.5rem;
     height: 2.5rem;
@@ -1345,6 +1435,7 @@ const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
 
   @media (prefers-reduced-motion: reduce) {
     .viewer,
+    .viewer.open,
     .viewer-scrim {
       transition: none;
     }
