@@ -79,6 +79,9 @@ const sections = [
   { id: 'guide', word: 'Guide' },
   { id: 'build', word: 'Build' },
 ]
+
+// INV: the policy flyout and the screenshot viewer close with the same right-facing arrow.
+const closeArrow = 'M3 8 H13 M9 4 L13 8 L9 12'
 ---
 <Base home title="Conduit" description="Conduit is a desktop workspace for running several Claude Code sessions at once — a ticket, a tab and a worktree for each piece of work, with live status in one place.">
   <nav class="sections" aria-label="Sections">
@@ -98,9 +101,9 @@ const sections = [
     <button type="button" class="policy-link" data-flyout="terms" aria-controls="flyout" aria-expanded="false">Terms</button>
   </div>
   <aside class="flyout" id="flyout" aria-hidden="true" aria-label="Policy">
-    <button type="button" class="flyout-close" aria-label="Close">
+    <button type="button" class="icon-button flyout-close" aria-label="Close">
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <path d="M3 8 H13 M9 4 L13 8 L9 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+        <path d={closeArrow} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
       </svg>
     </button>
     <div class="flyout-panel" data-panel="privacy" hidden><div class="page"><Privacy /></div></div>
@@ -108,20 +111,20 @@ const sections = [
   </aside>
   <div class="viewer-scrim" aria-hidden="true"></div>
   <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Screenshot" aria-hidden="true">
-    <button type="button" class="viewer-close" aria-label="Close">
+    <button type="button" class="icon-button viewer-close" aria-label="Close">
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <path d="M3 8 H13 M9 4 L13 8 L9 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+        <path d={closeArrow} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
       </svg>
     </button>
     <div class="viewer-stage">
-      <button type="button" class="viewer-nav" data-step="-1" aria-label="Previous screenshot">
+      <button type="button" class="icon-button viewer-nav" data-step="-1" aria-label="Previous screenshot">
         <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" /></svg>
       </button>
       <figure class="viewer-figure">
         <img class="viewer-img" src="" alt="" />
         <figcaption class="viewer-cap"><span class="viewer-count"></span> <span class="viewer-text"></span></figcaption>
       </figure>
-      <button type="button" class="viewer-nav" data-step="1" aria-label="Next screenshot">
+      <button type="button" class="icon-button viewer-nav" data-step="1" aria-label="Next screenshot">
         <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" /></svg>
       </button>
     </div>
@@ -375,17 +378,6 @@ const sections = [
             </li>
           ))}
         </ol>
-        <ol class="rows">
-          <li class="row">
-            <h3 class="lab">Get started</h3>
-            <div class="ln">
-              <p>Conduit runs on your machine and works with the Claude Code you already use.</p>
-              <p class="actions">
-                <a class="button primary" href="#download">Download Conduit</a>
-              </p>
-            </div>
-          </li>
-        </ol>
       </div>
     </div>
   </section>
@@ -508,7 +500,7 @@ const sections = [
   const pins = [...document.querySelectorAll('.sec:not(#download)')].map((sec) => ({
     head: /** @type {HTMLElement | null} */ (sec.querySelector('.head')),
     rule: /** @type {HTMLElement | null} */ (sec.querySelector('.head .rule')),
-    lifted: /** @type {HTMLElement[]} */ ([...sec.querySelectorAll('.body .thumb img, .body .shot-grid img, .body .stage-btn, .body .flowbox, .body .dk-card')]),
+    lifted: /** @type {HTMLElement[]} */ ([...sec.querySelectorAll('.body .thumb img, .body .shot-open, .body .stage-btn, .body .flowbox, .body .dk-card')]),
   }))
 
   const pin = () => {
@@ -668,14 +660,26 @@ const sections = [
     if (vCount) vCount.textContent = `${String(shown + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`
   }
 
+  // INV: while the viewer is open, every sibling of it and of its ancestors up to body is inert, so focus and clicks stay inside it.
+  /** @type {HTMLElement[]} */
+  const inerted = []
+
   /** @param {number} i */
   const openViewer = (i) => {
     if (!viewer) return
     showShot(i)
+    for (let el = /** @type {HTMLElement} */ (viewer); el.parentElement && el !== document.body; el = el.parentElement) {
+      for (const sib of /** @type {HTMLElement[]} */ ([...el.parentElement.children])) {
+        if (sib === el || sib.inert) continue
+        sib.inert = true
+        inerted.push(sib)
+      }
+    }
     viewer.classList.add('open')
     scrim?.classList.add('open')
     viewer.setAttribute('aria-hidden', 'false')
-    /** @type {HTMLElement | null} */ (viewer.querySelector('.viewer-close'))?.focus()
+    const close = /** @type {HTMLElement | null} */ (viewer.querySelector('.viewer-close'))
+    close?.focus()
   }
 
   const closeViewer = () => {
@@ -683,6 +687,7 @@ const sections = [
     viewer.classList.remove('open')
     scrim?.classList.remove('open')
     viewer.setAttribute('aria-hidden', 'true')
+    for (const el of inerted.splice(0)) el.inert = false
     openers[shown]?.focus()
   }
 
@@ -693,11 +698,18 @@ const sections = [
   viewer?.querySelector('.viewer-close')?.addEventListener('click', closeViewer)
   // WHY: the viewer covers the scrim, so a click on its own empty area is the click outside the still.
   viewer?.addEventListener('click', (e) => { if (e.target === viewer || e.target === viewer.querySelector('.viewer-stage')) closeViewer() })
+  // WHY: the viewer covers the whole viewport, so stopping its wheel events here keeps the page's wheel-snap handler and native scrolling from moving the page underneath.
+  viewer?.addEventListener('wheel', (e) => {
+    e.stopPropagation()
+    if (!e.ctrlKey) e.preventDefault()
+  }, { passive: false })
+  const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'])
   window.addEventListener('keydown', (e) => {
     if (!viewer?.classList.contains('open')) return
     if (e.key === 'Escape') closeViewer()
     else if (e.key === 'ArrowLeft') { e.preventDefault(); showShot(shown - 1) }
     else if (e.key === 'ArrowRight') { e.preventDefault(); showShot(shown + 1) }
+    else if (SCROLL_KEYS.has(e.key) || (e.key === ' ' && !(e.target instanceof HTMLButtonElement))) e.preventDefault()
   })
 </script>
 
@@ -1174,9 +1186,7 @@ const sections = [
     z-index: 5;
     overflow-y: auto;
     padding: 0 2rem 3rem;
-    background: var(--bg-deep);
     color: var(--text);
-    box-shadow: -12px 0 32px rgb(0 0 0 / 0.25);
     visibility: hidden;
     transition: left 0.15s ease, visibility 0.15s;
   }
@@ -1191,28 +1201,41 @@ const sections = [
     padding-bottom: 3rem;
   }
 
-  /* WHY: a right-facing arrow in the corner reads as closing the flyout back toward the edge it came from. */
-  .flyout-close {
-    position: absolute;
-    top: 1.1rem;
-    left: 1rem;
-    width: 2rem;
-    height: 2rem;
+  .flyout,
+  .viewer-figure {
+    background: var(--bg-deep);
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.25);
+  }
+
+  .icon-button {
     padding: 0;
     background: none;
     border: 0;
-    color: var(--text);
     cursor: pointer;
   }
 
-  .flyout-close svg {
+  .icon-button svg {
     width: 100%;
     height: 100%;
   }
 
-  .flyout-close:focus-visible {
-    outline: 2px solid var(--text);
+  .icon-button:focus-visible {
+    outline: 2px solid currentColor;
     outline-offset: 2px;
+  }
+
+  .flyout-close,
+  .viewer-close {
+    position: absolute;
+    top: 1.1rem;
+  }
+
+  /* WHY: a right-facing arrow in the corner reads as closing the flyout back toward the edge it came from. */
+  .flyout-close {
+    left: 1rem;
+    width: 2rem;
+    height: 2rem;
+    color: var(--text);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1254,23 +1277,35 @@ const sections = [
     transform: none;
   }
 
+  /* INV: the still's width is what 94vw leaves after both arrows, both gaps, the figure's padding and the still's border, so the stage fits any viewport. */
   .viewer-stage {
+    --nav-w: 2.5rem;
+    --stage-gap: 1rem;
+    --fig-pad: 1rem;
+    --shot-max: min(1282px, 80vw, calc(94vw - 2 * (var(--nav-w) + var(--stage-gap) + var(--fig-pad)) - 2px));
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: var(--stage-gap);
     max-width: 94vw;
   }
 
+  @media (max-width: 600px) {
+    .viewer-stage {
+      --nav-w: 2rem;
+      --stage-gap: 0.25rem;
+      --fig-pad: 0.5rem;
+    }
+  }
+
   .viewer-figure {
+    min-width: 0;
     margin: 0;
-    padding: 1rem;
-    background: var(--bg-deep);
-    box-shadow: -12px 0 32px rgb(0 0 0 / 0.25);
+    padding: var(--fig-pad);
   }
 
   .viewer-img {
     display: block;
-    max-width: min(1282px, 80vw);
+    max-width: var(--shot-max);
     max-height: 78vh;
     width: auto;
     height: auto;
@@ -1279,7 +1314,7 @@ const sections = [
 
   .viewer-cap {
     margin-top: 0.75rem;
-    max-width: min(1282px, 80vw);
+    max-width: var(--shot-max);
     color: var(--text);
     font-size: 1rem;
   }
@@ -1292,32 +1327,20 @@ const sections = [
 
   .viewer-nav,
   .viewer-close {
-    width: 2.5rem;
-    height: 2.5rem;
     padding: 0.4rem;
     flex: none;
-    background: none;
-    border: 0;
     color: #fff;
-    cursor: pointer;
+  }
+
+  .viewer-nav {
+    width: var(--nav-w);
+    height: var(--nav-w);
   }
 
   .viewer-close {
-    position: absolute;
-    top: 1.1rem;
     right: 1rem;
-  }
-
-  .viewer-nav svg,
-  .viewer-close svg {
-    width: 100%;
-    height: 100%;
-  }
-
-  .viewer-nav:focus-visible,
-  .viewer-close:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
+    width: 2.5rem;
+    height: 2.5rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
